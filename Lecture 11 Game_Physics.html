@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Physics — A Complete Lecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ===== ROOT VARIABLES ===== */
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --text: #1a1d23;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --accent2: #7c3aed;
+  --green: #059669;
+  --orange: #ea580c;
+  --red: #dc2626;
+  --blue: #2563eb;
+  --yellow: #d97706;
+  --border: #e5e7eb;
+  --shadow: 0 2px 16px rgba(0,0,0,0.08);
+  --radius: 16px;
+  --radius-sm: 8px;
+  --font: 'Inter', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+
+/* ===== ANIMATED HERO HEADER ===== */
+.hero{
+  min-height:100vh;
+  background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;text-align:center;padding:40px 20px;
+}
+.hero-particles{position:absolute;inset:0;pointer-events:none}
+.particle{
+  position:absolute;width:4px;height:4px;border-radius:50%;
+  background:rgba(255,255,255,0.6);
+  animation:float-up linear infinite;
+}
+@keyframes float-up{
+  0%{transform:translateY(100vh) translateX(0);opacity:0}
+  10%{opacity:1}
+  90%{opacity:1}
+  100%{transform:translateY(-100px) translateX(50px);opacity:0}
+}
+.hero-badge{
+  display:inline-block;background:rgba(79,70,229,0.3);
+  border:1px solid rgba(79,70,229,0.5);
+  color:#a5b4fc;font-size:13px;font-weight:500;
+  padding:6px 16px;border-radius:100px;letter-spacing:1px;
+  margin-bottom:24px;text-transform:uppercase;
+  animation:fade-in-down 0.8s ease both;
+}
+.hero h1{
+  font-size:clamp(2.5rem,6vw,5rem);font-weight:800;
+  color:#fff;line-height:1.1;margin-bottom:16px;
+  animation:fade-in-down 1s ease both 0.2s;
+}
+.hero h1 span{
+  background:linear-gradient(90deg,#818cf8,#c084fc,#f472b6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  font-size:clamp(1rem,2vw,1.25rem);color:#94a3b8;
+  max-width:600px;margin-bottom:48px;
+  animation:fade-in-down 1s ease both 0.4s;
+}
+.hero-stats{
+  display:flex;gap:32px;flex-wrap:wrap;justify-content:center;
+  animation:fade-in-down 1s ease both 0.6s;
+}
+.hero-stat{text-align:center}
+.hero-stat strong{display:block;font-size:2rem;font-weight:800;color:#fff}
+.hero-stat span{font-size:13px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px}
+
+/* Orbiting balls animation */
+.orbit-container{
+  position:absolute;top:50%;left:50%;
+  width:500px;height:500px;
+  transform:translate(-50%,-50%);
+  pointer-events:none;opacity:0.15;
+}
+.orbit-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(255,255,255,0.3);
+}
+.orbit-ball{
+  position:absolute;width:12px;height:12px;border-radius:50%;
+  top:50%;left:50%;margin:-6px;
+}
+.orbit-ring:nth-child(1){animation:spin 8s linear infinite}
+.orbit-ring:nth-child(2){animation:spin 12s linear infinite reverse;width:70%;height:70%;top:15%;left:15%}
+.orbit-ring:nth-child(3){animation:spin 5s linear infinite;width:40%;height:40%;top:30%;left:30%}
+.orbit-ball.b1{background:#818cf8;transform-origin:0 0;animation:spin 8s linear infinite}
+.orbit-ball.b2{background:#f472b6;transform-origin:0 0;animation:spin 12s linear infinite reverse}
+@keyframes spin{from{transform:rotate(0deg) translateX(200px)}to{transform:rotate(360deg) translateX(200px)}}
+
+@keyframes fade-in-down{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Scroll indicator */
+.scroll-hint{
+  position:absolute;bottom:30px;left:50%;transform:translateX(-50%);
+  color:rgba(255,255,255,0.5);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.scroll-arrow{width:20px;height:20px;border-right:2px solid rgba(255,255,255,0.3);border-bottom:2px solid rgba(255,255,255,0.3);transform:rotate(45deg);animation:bounce 1.5s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translateY(5px)}}
+
+/* ===== NAV ===== */
+.toc-nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  overflow-x:auto;
+  white-space:nowrap;
+}
+.toc-nav ul{display:flex;gap:0;list-style:none;padding:0}
+.toc-nav a{
+  display:inline-block;padding:14px 16px;
+  font-size:13px;font-weight:500;color:var(--muted);
+  text-decoration:none;border-bottom:2px solid transparent;
+  transition:color 0.2s,border-color 0.2s;
+}
+.toc-nav a:hover,.toc-nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ===== LAYOUT ===== */
+.container{max-width:1100px;margin:0 auto;padding:0 24px}
+
+/* ===== SECTION HEADERS ===== */
+.section{padding:80px 0}
+.section-label{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:600;color:var(--accent);
+  text-transform:uppercase;letter-spacing:1.5px;
+  margin-bottom:12px;
+}
+.section-label::before{
+  content:'';width:20px;height:2px;background:var(--accent);
+}
+.section-title{
+  font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;
+  color:var(--text);line-height:1.2;margin-bottom:16px;
+}
+.section-desc{
+  font-size:1.1rem;color:var(--muted);max-width:700px;
+  margin-bottom:48px;line-height:1.8;
+}
+
+/* ===== CARDS ===== */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:32px;transition:transform 0.3s,box-shadow 0.3s;
+}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 32px rgba(0,0,0,0.12)}
+
+/* ===== DEFINITION BOX ===== */
+.def-box{
+  background:linear-gradient(135deg,#f5f3ff,#ede9fe);
+  border:1px solid #c4b5fd;border-radius:var(--radius-sm);
+  padding:20px 24px;margin:24px 0;
+  border-left:4px solid var(--accent);
+}
+.def-box strong{display:block;color:var(--accent);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.def-box p{color:#4c1d95;font-size:1rem;line-height:1.7;margin:0}
+
+/* ===== FORMULA BOX ===== */
+.formula-box{
+  background:#1a1d23;color:#e2e8f0;
+  border-radius:var(--radius-sm);padding:20px 24px;
+  font-family:var(--mono);font-size:15px;
+  margin:20px 0;position:relative;overflow:hidden;
+}
+.formula-box::before{
+  content:'Formula';position:absolute;top:8px;right:12px;
+  font-size:11px;color:#4b5563;font-family:var(--font);
+  text-transform:uppercase;letter-spacing:1px;
+}
+.formula-box .var{color:#818cf8}
+.formula-box .op{color:#f472b6}
+.formula-box .val{color:#34d399}
+.formula-box .comment{color:#6b7280;font-style:italic}
+
+/* ===== GAME EXAMPLE BADGE ===== */
+.game-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:#1a1d23;color:#e2e8f0;
+  font-size:12px;font-weight:500;
+  padding:5px 12px;border-radius:100px;
+  margin:8px 4px 8px 0;
+  border:1px solid rgba(255,255,255,0.1);
+}
+.game-badge::before{content:'🎮';font-size:14px}
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:24px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+
+/* ===== CANVAS ANIMATION AREA ===== */
+.anim-box{
+  background:#0f0c29;border-radius:var(--radius);
+  overflow:hidden;position:relative;
+}
+.anim-box canvas{display:block;width:100%;height:100%}
+.anim-label{
+  position:absolute;top:12px;left:12px;
+  background:rgba(0,0,0,0.6);color:#e2e8f0;
+  font-size:12px;font-weight:500;padding:4px 10px;
+  border-radius:100px;backdrop-filter:blur(4px);
+  border:1px solid rgba(255,255,255,0.1);
+}
+.anim-controls{
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:12px 16px;background:#111827;border-top:1px solid rgba(255,255,255,0.05);
+}
+.anim-controls label{color:#94a3b8;font-size:12px;font-weight:500}
+.anim-controls input[type=range]{
+  -webkit-appearance:none;height:4px;background:#374151;border-radius:2px;
+  outline:none;cursor:pointer;flex:1;min-width:80px;
+}
+.anim-controls input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;
+  background:var(--accent);border-radius:50%;cursor:pointer;
+}
+.anim-controls button{
+  background:var(--accent);color:#fff;border:none;
+  padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;
+  cursor:pointer;transition:background 0.2s;
+}
+.anim-controls button:hover{background:#4338ca}
+.anim-controls button.secondary{background:#374151;color:#e2e8f0}
+.anim-controls button.secondary:hover{background:#4b5563}
+
+/* ===== VECTOR INDICATOR ===== */
+.vector-demo{
+  display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0;
+}
+
+/* ===== COMPARISON TABLE ===== */
+.comparison-table{
+  width:100%;border-collapse:collapse;margin:24px 0;font-size:14px;
+}
+.comparison-table th{
+  background:#f8fafc;color:var(--muted);font-weight:600;
+  padding:12px 16px;text-align:left;
+  border-bottom:2px solid var(--border);
+  font-size:13px;text-transform:uppercase;letter-spacing:0.5px;
+}
+.comparison-table td{
+  padding:12px 16px;border-bottom:1px solid var(--border);
+  vertical-align:top;
+}
+.comparison-table tr:last-child td{border-bottom:none}
+.comparison-table tr:hover td{background:#f8fafc}
+.tag{
+  display:inline-block;font-size:11px;font-weight:600;
+  padding:3px 8px;border-radius:4px;
+}
+.tag.green{background:#d1fae5;color:#065f46}
+.tag.blue{background:#dbeafe;color:#1e40af}
+.tag.orange{background:#fef3c7;color:#92400e}
+.tag.red{background:#fee2e2;color:#991b1b}
+.tag.purple{background:#ede9fe;color:#5b21b6}
+
+/* ===== PHYSICS STATS PANEL ===== */
+.stats-panel{
+  background:#0f172a;border-radius:var(--radius-sm);
+  padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+.stat-item{text-align:center}
+.stat-item .stat-val{font-family:var(--mono);font-size:1.2rem;font-weight:600;color:#818cf8}
+.stat-item .stat-name{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+
+/* ===== STEP GUIDE ===== */
+.steps{counter-reset:step;display:flex;flex-direction:column;gap:20px;margin:24px 0}
+.step{
+  display:flex;gap:20px;align-items:flex-start;
+  padding:20px;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  transition:transform 0.2s,border-color 0.2s;
+}
+.step:hover{transform:translateX(4px);border-color:var(--accent)}
+.step-num{
+  counter-increment:step;
+  min-width:36px;height:36px;
+  background:var(--accent);color:#fff;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:14px;flex-shrink:0;
+}
+.step-num::after{content:counter(step)}
+.step-content h4{font-weight:600;margin-bottom:4px;font-size:1rem}
+.step-content p{color:var(--muted);font-size:14px;margin:0}
+
+/* ===== UNITY CODE BLOCK ===== */
+.code-block{
+  background:#1e1e2e;border-radius:var(--radius-sm);
+  overflow:hidden;margin:20px 0;
+}
+.code-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;background:#181825;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+}
+.code-header span{font-size:13px;color:#6c7086;font-family:var(--mono)}
+.code-dots{display:flex;gap:6px}
+.code-dots i{width:10px;height:10px;border-radius:50%}
+.code-dots i:nth-child(1){background:#ff5f57}
+.code-dots i:nth-child(2){background:#ffbd2e}
+.code-dots i:nth-child(3){background:#28ca41}
+.code-block pre{
+  padding:20px;overflow-x:auto;margin:0;
+  font-family:var(--mono);font-size:13px;line-height:1.8;
+}
+/* Syntax colors */
+.kw{color:#cba6f7}.tp{color:#89b4fa}.fn{color:#a6e3a1}
+.str{color:#a6e3a1}.cm{color:#6c7086;font-style:italic}
+.num{color:#fab387}.prop{color:#89dceb}.at{color:#f5c2e7}
+.op{color:#89dceb}.vr{color:#cdd6f4}
+
+/* ===== TOPIC HERO SECTIONS ===== */
+.topic-hero{
+  padding:40px;border-radius:var(--radius);
+  position:relative;overflow:hidden;margin-bottom:32px;
+}
+.topic-hero.purple{background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%)}
+.topic-hero.blue{background:linear-gradient(135deg,#1d4ed8 0%,#0ea5e9 100%)}
+.topic-hero.green{background:linear-gradient(135deg,#059669 0%,#10b981 100%)}
+.topic-hero.orange{background:linear-gradient(135deg,#d97706 0%,#ea580c 100%)}
+.topic-hero.red{background:linear-gradient(135deg,#dc2626 0%,#e11d48 100%)}
+.topic-hero.dark{background:linear-gradient(135deg,#111827 0%,#1f2937 100%)}
+.topic-hero.teal{background:linear-gradient(135deg,#0891b2 0%,#0d9488 100%)}
+.topic-hero h2{color:#fff;font-size:1.8rem;font-weight:800;margin-bottom:8px}
+.topic-hero p{color:rgba(255,255,255,0.8);font-size:1rem;max-width:600px;margin:0}
+.topic-hero .big-number{
+  position:absolute;right:40px;top:50%;transform:translateY(-50%);
+  font-size:8rem;font-weight:900;color:rgba(255,255,255,0.06);
+  line-height:1;user-select:none;pointer-events:none;
+}
+
+/* ===== HIGHLIGHT BOX ===== */
+.highlight{
+  background:linear-gradient(135deg,#fef3c7,#fde68a);
+  border:1px solid #f59e0b;border-left:4px solid #f59e0b;
+  border-radius:var(--radius-sm);padding:16px 20px;margin:20px 0;
+}
+.highlight strong{color:#92400e}
+.highlight p{color:#78350f;margin:0;font-size:14px;line-height:1.7}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .hero h1{font-size:2rem}
+  .section{padding:48px 0}
+  .topic-hero{padding:24px}
+  .topic-hero .big-number{font-size:5rem}
+  .anim-box{height:250px !important}
+  .stats-panel{grid-template-columns:1fr 1fr}
+}
+
+/* ===== SCROLL REVEAL ANIMATION ===== */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.6s ease,transform 0.6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar{
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--accent),#f472b6);
+  transition:width 0.1s;z-index:999;width:0%;
+}
+
+/* ===== IMAGES / GAME SCREENSHOTS ===== */
+.game-img-box{
+  border-radius:var(--radius-sm);overflow:hidden;
+  position:relative;background:#0f0c29;
+  border:1px solid rgba(255,255,255,0.1);
+}
+.game-img-box img{width:100%;display:block;border-radius:var(--radius-sm)}
+.game-img-caption{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(0,0,0,0.8));
+  color:#fff;padding:20px 12px 12px;font-size:12px;font-weight:500;
+}
+.game-img-placeholder{
+  width:100%;height:180px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(135deg,#1e1b4b,#312e81);
+  color:rgba(255,255,255,0.4);font-size:13px;
+}
+.game-img-placeholder .icon{font-size:2rem}
+
+/* ===== DIVIDER ===== */
+.divider{
+  border:none;border-top:1px solid var(--border);
+  margin:64px 0;
+}
+
+/* ===== FLOATING DEMO LABEL ===== */
+.demo-label{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(79,70,229,0.1);color:var(--accent);
+  border:1px solid rgba(79,70,229,0.2);
+  border-radius:100px;font-size:12px;font-weight:600;
+  padding:4px 12px;margin-bottom:12px;
+}
+.demo-label::before{content:'▶';font-size:9px}
+
+/* ===== MATERIAL CARD ===== */
+.material-card{
+  border-radius:var(--radius-sm);overflow:hidden;
+  border:1px solid var(--border);transition:transform 0.2s;
+}
+.material-card:hover{transform:scale(1.02)}
+.material-header{padding:16px 20px}
+.material-body{padding:16px 20px;background:var(--card)}
+.material-stat{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)}
+.material-stat:last-child{border:none}
+.material-stat span:first-child{color:var(--muted);font-weight:500}
+.bar{height:6px;background:var(--border);border-radius:3px;flex:1;margin:0 10px}
+.bar-fill{height:100%;border-radius:3px;transition:width 1s ease}
+
+/* ===== CHAIN/ROPE VISUAL ===== */
+.rope-demo{
+  background:#0f172a;border-radius:var(--radius);
+  overflow:hidden;height:350px;position:relative;
+}
+
+/* ===== UNITY COMPONENT VISUAL ===== */
+.unity-panel{
+  background:#2b2b2b;border-radius:var(--radius-sm);
+  overflow:hidden;font-family:var(--mono);
+}
+.unity-panel-header{
+  background:#1e1e1e;padding:8px 12px;font-size:12px;
+  color:#9cdcfe;border-bottom:1px solid #3c3c3c;
+}
+.unity-field{display:flex;align-items:center;padding:6px 12px;border-bottom:1px solid #3c3c3c;gap:8px}
+.unity-field:last-child{border:none}
+.unity-field label{color:#9cdcfe;font-size:11px;flex:0 0 120px}
+.unity-field .val{color:#ce9178;font-size:11px}
+.unity-field .val-num{color:#b5cea8;font-size:11px}
+.unity-field input[type=range]{flex:1;height:3px}
+
+/* ===== COLLIDER VISUAL ===== */
+.collider-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  margin:16px 0;
+}
+.collider-item{
+  background:#0f172a;border:1px solid #1e293b;
+  border-radius:var(--radius-sm);padding:16px;text-align:center;
+}
+.collider-item svg{display:block;margin:0 auto 8px}
+.collider-item span{font-size:12px;color:#64748b}
+
+/* ===== SECTION SEPARATOR with number ===== */
+.section-number{
+  display:flex;align-items:center;gap:16px;margin-bottom:40px;
+}
+.section-number .num{
+  width:56px;height:56px;border-radius:50%;
+  background:var(--accent);color:#fff;
+  font-size:1.3rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.section-number h2{font-size:2rem;font-weight:800}
+
+/* ===== FOOTER ===== */
+.footer{
+  background:#0f0c29;color:rgba(255,255,255,0.6);
+  text-align:center;padding:40px 24px;font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar" id="progress"></div>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="top">
+  <div class="orbit-container">
+    <div class="orbit-ring"><div class="orbit-ball b1"></div></div>
+    <div class="orbit-ring"><div class="orbit-ball b2"></div></div>
+    <div class="orbit-ring"></div>
+  </div>
+
+  <div class="hero-particles" id="particles"></div>
+
+  <span class="hero-badge">Game Development · Physics Systems</span>
+  <h1>Game <span>Physics</span><br>Complete Lecture</h1>
+  <p class="hero-sub">Master velocity, acceleration, collision detection, momentum, Unity Rigidbody systems, materials, constraints, and stunning physics effects in modern games.</p>
+
+  <div class="hero-stats">
+    <div class="hero-stat"><strong>10+</strong><span>Topics</span></div>
+    <div class="hero-stat"><strong>20+</strong><span>Animations</span></div>
+    <div class="hero-stat"><strong>Real</strong><span>Game Examples</span></div>
+    <div class="hero-stat"><strong>1</strong><span>Playable Game</span></div>
+  </div>
+
+  <div class="scroll-hint">Scroll to begin <div class="scroll-arrow"></div></div>
+</section>
+
+<!-- ===== NAV ===== -->
+<nav class="toc-nav">
+  <ul>
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#velocity">Velocity</a></li>
+    <li><a href="#acceleration">Acceleration</a></li>
+    <li><a href="#collision">Collision</a></li>
+    <li><a href="#momentum">Momentum</a></li>
+    <li><a href="#unity">Unity Physics</a></li>
+    <li><a href="#effects">Stunning Effects</a></li>
+    <li><a href="#materials">Materials</a></li>
+    <li><a href="#constraints">Constraints</a></li>
+    <li><a href="#advanced">Advanced</a></li>
+    <li><a href="#game">🎮 Mini Game</a></li>
+    <li><a href="#quiz">✅ Quiz</a></li>
+    <li><a href="#summary">⭐ Summary</a></li>
+  </ul>
+</nav>
+
+<!-- ===== 1. INTRODUCTION ===== -->
+<section class="section" id="intro">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">1</div>
+    <div>
+      <span class="section-label">Foundation</span>
+      <h2 class="section-title">Introduction to Game Physics</h2>
+    </div>
+  </div>
+
+  <p class="section-desc reveal">Game physics is the simulation of physical laws — motion, forces, gravity, collisions — inside a virtual world. It creates the feeling that objects have weight, solidity, and react believably to their environment.</p>
+
+  <div class="grid-2 reveal">
+    <div class="card">
+      <h3 style="font-weight:700;margin-bottom:16px">Why Physics in Games?</h3>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:12px">
+        <li style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#d1fae5;color:#065f46;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700">✓</span>
+          <span><strong>Immersion</strong> — Objects behave like real life, increasing believability</span>
+        </li>
+        <li style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#dbeafe;color:#1e40af;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700">✓</span>
+          <span><strong>Gameplay</strong> — Physics puzzles, destruction, fluid dynamics add depth</span>
+        </li>
+        <li style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#fde8d8;color:#c2410c;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700">✓</span>
+          <span><strong>Emergence</strong> — Unexpected interactions create unique moments</span>
+        </li>
+        <li style="display:flex;gap:12px;align-items:flex-start">
+          <span style="background:#ede9fe;color:#5b21b6;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;font-weight:700">✓</span>
+          <span><strong>Visual Fidelity</strong> — Cloth, fluids, destruction add visual richness</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3 style="font-weight:700;margin-bottom:16px">Real World Physics vs Game Physics</h3>
+      <table class="comparison-table">
+        <tr><th>Aspect</th><th>Real Physics</th><th>Game Physics</th></tr>
+        <tr><td>Precision</td><td>Exact</td><td><span class="tag orange">Approximate</span></td></tr>
+        <tr><td>Speed</td><td>Continuous</td><td><span class="tag blue">Discrete (60fps)</span></td></tr>
+        <tr><td>Purpose</td><td>Truth</td><td><span class="tag purple">Fun/Feel</span></td></tr>
+        <tr><td>Calculation</td><td>Infinite</td><td><span class="tag green">Budget-limited</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Physics Engine Diagram Animation -->
+  <div class="reveal" style="margin-top:32px">
+    <div class="demo-label">Live Animation — Physics Engine Pipeline</div>
+    <div class="anim-box" style="height:200px">
+      <canvas id="pipeline-canvas" width="900" height="200"></canvas>
+      <div class="anim-label">Physics Pipeline</div>
+    </div>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:32px">
+    <div class="card" style="border-top:3px solid var(--accent)">
+      <div style="font-size:2rem;margin-bottom:8px">⚙️</div>
+      <h4 style="font-weight:700;margin-bottom:8px">PhysX (Unity/Unreal)</h4>
+      <p style="color:var(--muted);font-size:14px">NVIDIA's physics engine powering collision detection, rigid body dynamics, and cloth simulation in most AAA games.</p>
+      <div class="game-badge">The Witcher 3</div>
+      <div class="game-badge">God of War</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--green)">
+      <div style="font-size:2rem;margin-bottom:8px">🔩</div>
+      <h4 style="font-weight:700;margin-bottom:8px">Havok Physics</h4>
+      <p style="color:var(--muted);font-size:14px">Industry-standard middleware for destruction, ragdolls, and vehicle physics used in hundreds of AAA titles.</p>
+      <div class="game-badge">Skyrim</div>
+      <div class="game-badge">Half-Life 2</div>
+    </div>
+    <div class="card" style="border-top:3px solid var(--orange)">
+      <div style="font-size:2rem;margin-bottom:8px">🌊</div>
+      <h4 style="font-weight:700;margin-bottom:8px">Bullet Physics</h4>
+      <p style="color:var(--muted);font-size:14px">Open-source physics engine used in game development and film VFX. Powers Blender and GTA V.</p>
+      <div class="game-badge">GTA V</div>
+      <div class="game-badge">Fortnite</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 2. VELOCITY ===== -->
+<section class="section" id="velocity">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">2</div>
+    <div>
+      <span class="section-label">Kinematics</span>
+      <h2 class="section-title">Velocity in Game Physics</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero purple reveal">
+    <h2>Velocity — Speed + Direction</h2>
+    <p>Velocity is a vector quantity. It tells us HOW FAST and IN WHICH DIRECTION an object is moving. Speed is just the magnitude; velocity carries full directional information.</p>
+    <div class="big-number">V</div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="def-box">
+        <strong>Definition</strong>
+        <p>Velocity is the rate of change of position. In 3D games, it is a Vector3 representing movement per second along the X, Y, and Z axes simultaneously.</p>
+      </div>
+
+      <div class="formula-box">
+<span class="cm">// Velocity Formula</span>
+<span class="var">velocity</span> <span class="op">=</span> <span class="fn">displacement</span> / <span class="fn">time</span>
+
+<span class="cm">// In Unity Vector3</span>
+<span class="vr">Vector3</span> <span class="var">velocity</span> <span class="op">=</span> <span class="kw">new</span> <span class="vr">Vector3</span>(<span class="num">5</span>, <span class="num">0</span>, <span class="num">0</span>); <span class="cm">// 5m/s right</span>
+<span class="vr">Vector3</span> <span class="var">velocity</span> <span class="op">=</span> <span class="kw">new</span> <span class="vr">Vector3</span>(<span class="num">3</span>, <span class="num">4</span>, <span class="num">0</span>); <span class="cm">// diagonal</span>
+<span class="cm">// Speed = magnitude = √(3²+4²) = 5 m/s</span>
+      </div>
+
+      <div class="highlight">
+        <strong>⚡ Game Dev Tip:</strong>
+        <p>In Unity, never set transform.position directly every frame for physics objects. Always use <code>Rigidbody.velocity</code> or <code>Rigidbody.MovePosition()</code> to keep physics engine informed.</p>
+      </div>
+
+      <p style="margin-top:16px">
+        <div class="game-badge">Rocket League — Ball velocity determines trajectory</div>
+        <div class="game-badge">Super Mario — Jump velocity controls arc</div>
+        <div class="game-badge">FIFA — Ball speed + spin velocity</div>
+      </p>
+    </div>
+
+    <div>
+      <div class="demo-label">Interactive — Velocity Simulator</div>
+      <div class="anim-box" style="height:280px">
+        <canvas id="velocity-canvas" width="500" height="280"></canvas>
+        <div class="anim-label">Velocity Demo</div>
+      </div>
+      <div class="anim-controls">
+        <label>Speed</label>
+        <input type="range" id="vel-speed" min="1" max="8" value="3" step="0.5">
+        <label>Angle</label>
+        <input type="range" id="vel-angle" min="0" max="90" value="45">
+        <button onclick="resetVelocity()">Reset</button>
+      </div>
+
+      <div class="stats-panel" style="margin-top:12px">
+        <div class="stat-item"><div class="stat-val" id="vel-vx">2.12</div><div class="stat-name">Vx (m/s)</div></div>
+        <div class="stat-item"><div class="stat-val" id="vel-vy">2.12</div><div class="stat-name">Vy (m/s)</div></div>
+        <div class="stat-item"><div class="stat-val" id="vel-speed-out">3.0</div><div class="stat-name">Speed (m/s)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Velocity in Unity Code -->
+  <div class="reveal" style="margin-top:32px">
+    <h3 style="font-weight:700;margin-bottom:16px">Velocity in Unity C#</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><i></i><i></i><i></i></div>
+        <span>PlayerMovement.cs</span>
+      </div>
+      <pre><span class="kw">using</span> UnityEngine;
+
+<span class="kw">public class</span> <span class="tp">PlayerMovement</span> : <span class="tp">MonoBehaviour</span>
+{
+    <span class="kw">public float</span> <span class="vr">moveSpeed</span> = <span class="num">5f</span>;
+    <span class="kw">public float</span> <span class="vr">jumpForce</span> = <span class="num">8f</span>;
+    <span class="kw">private</span> <span class="tp">Rigidbody</span> <span class="vr">rb</span>;
+
+    <span class="kw">void</span> <span class="fn">Start</span>()
+    {
+        <span class="vr">rb</span> = <span class="fn">GetComponent</span>&lt;<span class="tp">Rigidbody</span>&gt;();
+    }
+
+    <span class="kw">void</span> <span class="fn">Update</span>()
+    {
+        <span class="cm">// Get input axes (-1 to 1)</span>
+        <span class="kw">float</span> <span class="vr">h</span> = <span class="tp">Input</span>.<span class="fn">GetAxis</span>(<span class="str">"Horizontal"</span>);
+        <span class="kw">float</span> <span class="vr">v</span> = <span class="tp">Input</span>.<span class="fn">GetAxis</span>(<span class="str">"Vertical"</span>);
+
+        <span class="cm">// Create velocity vector from input</span>
+        <span class="tp">Vector3</span> <span class="vr">moveVelocity</span> = <span class="kw">new</span> <span class="tp">Vector3</span>(<span class="vr">h</span>, <span class="num">0</span>, <span class="vr">v</span>) * <span class="vr">moveSpeed</span>;
+
+        <span class="cm">// Preserve Y velocity (gravity) and apply horizontal</span>
+        <span class="vr">moveVelocity</span>.<span class="prop">y</span> = <span class="vr">rb</span>.<span class="prop">linearVelocity</span>.<span class="prop">y</span>;
+        <span class="vr">rb</span>.<span class="prop">linearVelocity</span> = <span class="vr">moveVelocity</span>;
+
+        <span class="cm">// Jump: instantly set upward velocity</span>
+        <span class="kw">if</span> (<span class="tp">Input</span>.<span class="fn">GetKeyDown</span>(<span class="tp">KeyCode</span>.<span class="vr">Space</span>))
+        {
+            <span class="vr">rb</span>.<span class="prop">linearVelocity</span> = <span class="kw">new</span> <span class="tp">Vector3</span>(
+                <span class="vr">rb</span>.<span class="prop">linearVelocity</span>.<span class="prop">x</span>,
+                <span class="vr">jumpForce</span>,  <span class="cm">// Override Y with jump force</span>
+                <span class="vr">rb</span>.<span class="prop">linearVelocity</span>.<span class="prop">z</span>
+            );
+        }
+    }
+}</pre>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 3. ACCELERATION ===== -->
+<section class="section" id="acceleration">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">3</div>
+    <div>
+      <span class="section-label">Dynamics</span>
+      <h2 class="section-title">Acceleration & Forces</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero blue reveal">
+    <h2>Acceleration — The Change of Velocity</h2>
+    <p>Acceleration is what happens when a force acts on a mass. Without force, objects in games move forever (no friction). Gravity is the most common acceleration in games — a constant downward force.</p>
+    <div class="big-number">a</div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="def-box">
+        <strong>Newton's Second Law</strong>
+        <p>Force = Mass × Acceleration. This single equation governs all movement in rigid body physics. A heavier object needs more force to achieve the same acceleration.</p>
+      </div>
+      <div class="formula-box">
+<span class="cm">// Newton's 2nd Law</span>
+<span class="vr">F</span> <span class="op">=</span> <span class="vr">m</span> <span class="op">×</span> <span class="vr">a</span>  →  <span class="vr">a</span> <span class="op">=</span> <span class="vr">F</span> / <span class="vr">m</span>
+
+<span class="cm">// Kinematics equations</span>
+<span class="vr">v</span> <span class="op">=</span> <span class="vr">u</span> <span class="op">+</span> <span class="vr">a</span><span class="op">*</span><span class="vr">t</span>        <span class="cm">// final velocity</span>
+<span class="vr">s</span> <span class="op">=</span> <span class="vr">u*t</span> <span class="op">+</span> <span class="num">0.5</span><span class="op">*</span><span class="vr">a</span><span class="op">*</span><span class="vr">t</span>²  <span class="cm">// displacement</span>
+
+<span class="cm">// Gravity in Unity (-9.81 m/s²)</span>
+<span class="vr">v_y</span> <span class="op">=</span> <span class="vr">v_y</span> <span class="op">+</span> (<span class="op">-</span><span class="num">9.81</span>) <span class="op">*</span> <span class="vr">deltaTime</span>
+      </div>
+
+      <div class="grid-2" style="margin-top:20px">
+        <div class="card" style="padding:20px">
+          <div style="color:var(--accent);font-weight:700;margin-bottom:8px;font-size:1.2rem">⬆️ Linear</div>
+          <p style="font-size:13px;color:var(--muted)">Acceleration along a straight line. Car speeding up, rocket launching, falling objects.</p>
+        </div>
+        <div class="card" style="padding:20px">
+          <div style="color:var(--green);font-weight:700;margin-bottom:8px;font-size:1.2rem">🔄 Angular</div>
+          <p style="font-size:13px;color:var(--muted)">Rotational acceleration. Spinning wheels, bullets spinning, thrown grenades.</p>
+        </div>
+      </div>
+
+      <p style="margin-top:16px">
+        <div class="game-badge">Need for Speed — Car acceleration curves</div>
+        <div class="game-badge">Angry Birds — Projectile motion arcs</div>
+        <div class="game-badge">Fortnite — Gravity acceleration during fall</div>
+      </p>
+    </div>
+
+    <div>
+      <div class="demo-label">Live Demo — Projectile Motion</div>
+      <div class="anim-box" style="height:300px">
+        <canvas id="accel-canvas" width="500" height="300"></canvas>
+        <div class="anim-label">Projectile with Gravity</div>
+      </div>
+      <div class="anim-controls">
+        <label>Gravity</label>
+        <input type="range" id="gravity-val" min="1" max="25" value="9.81" step="0.5">
+        <label>Power</label>
+        <input type="range" id="launch-power" min="2" max="10" value="6">
+        <button onclick="launchProjectile()">Launch</button>
+        <button class="secondary" onclick="clearProjectile()">Clear</button>
+      </div>
+      <div class="stats-panel" style="margin-top:12px">
+        <div class="stat-item"><div class="stat-val" id="proj-height">0.0</div><div class="stat-name">Height (m)</div></div>
+        <div class="stat-item"><div class="stat-val" id="proj-dist">0.0</div><div class="stat-name">Distance (m)</div></div>
+        <div class="stat-item"><div class="stat-val" id="proj-time">0.0</div><div class="stat-name">Time (s)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forces in Unity -->
+  <div class="reveal" style="margin-top:32px">
+    <h3 style="font-weight:700;margin-bottom:16px">Applying Forces in Unity</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><i></i><i></i><i></i></div>
+        <span>ForceExamples.cs</span>
+      </div>
+      <pre><span class="kw">using</span> UnityEngine;
+
+<span class="kw">public class</span> <span class="tp">ForceExamples</span> : <span class="tp">MonoBehaviour</span>
+{
+    <span class="kw">private</span> <span class="tp">Rigidbody</span> <span class="vr">rb</span>;
+
+    <span class="kw">void</span> <span class="fn">Start</span>() => <span class="vr">rb</span> = <span class="fn">GetComponent</span>&lt;<span class="tp">Rigidbody</span>&gt;();
+
+    <span class="kw">void</span> <span class="fn">ApplyExplosion</span>(<span class="tp">Vector3</span> <span class="vr">explosionCenter</span>)
+    {
+        <span class="cm">// AddExplosionForce: simulates blast radius</span>
+        <span class="vr">rb</span>.<span class="fn">AddExplosionForce</span>(<span class="num">1000f</span>, <span class="vr">explosionCenter</span>, <span class="num">5f</span>);
+    }
+
+    <span class="kw">void</span> <span class="fn">ApplyContinuousThrust</span>()
+    {
+        <span class="cm">// ForceMode.Force — continuous (N/s), accounts for mass</span>
+        <span class="vr">rb</span>.<span class="fn">AddForce</span>(<span class="tp">Vector3</span>.<span class="prop">up</span> * <span class="num">50f</span>, <span class="tp">ForceMode</span>.<span class="vr">Force</span>);
+    }
+
+    <span class="kw">void</span> <span class="fn">JumpImpulse</span>()
+    {
+        <span class="cm">// ForceMode.Impulse — instant force, ignores deltaTime</span>
+        <span class="vr">rb</span>.<span class="fn">AddForce</span>(<span class="tp">Vector3</span>.<span class="prop">up</span> * <span class="num">10f</span>, <span class="tp">ForceMode</span>.<span class="vr">Impulse</span>);
+    }
+
+    <span class="kw">void</span> <span class="fn">ChangeMassEffect</span>()
+    {
+        <span class="cm">// Heavier mass = needs more force for same acceleration</span>
+        <span class="cm">// F=ma → a = F/m → mass=10, F=100, a=10 m/s²</span>
+        <span class="vr">rb</span>.<span class="prop">mass</span> = <span class="num">10f</span>;
+        <span class="vr">rb</span>.<span class="fn">AddForce</span>(<span class="tp">Vector3</span>.<span class="prop">forward</span> * <span class="num">100f</span>);
+    }
+
+    <span class="kw">void</span> <span class="fn">CustomGravity</span>()
+    {
+        <span class="cm">// Disable Unity gravity and apply custom</span>
+        <span class="vr">rb</span>.<span class="prop">useGravity</span> = <span class="kw">false</span>;
+        <span class="vr">rb</span>.<span class="fn">AddForce</span>(<span class="tp">Physics</span>.<span class="prop">gravity</span> * <span class="vr">rb</span>.<span class="prop">mass</span>); <span class="cm">// Same as default</span>
+        <span class="cm">// For moon gravity: Physics.gravity = new Vector3(0, -1.6f, 0)</span>
+    }
+}</pre>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 4. COLLISION ===== -->
+<section class="section" id="collision">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">4</div>
+    <div>
+      <span class="section-label">Interaction</span>
+      <h2 class="section-title">Collision Detection</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero green reveal">
+    <h2>Collision — When Objects Meet</h2>
+    <p>Collision detection determines WHEN and WHERE objects overlap or touch. It is split into two phases: Broad Phase (quick checks) and Narrow Phase (exact contact points). Unity handles both automatically.</p>
+    <div class="big-number">C</div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="def-box">
+        <strong>Definition</strong>
+        <p>Collision detection is the computational process of detecting the intersection of two or more objects in game space. When detected, the physics engine calculates the collision response — how objects bounce, slide, or stop.</p>
+      </div>
+
+      <h4 style="font-weight:700;margin:20px 0 12px">Collider Types in Unity</h4>
+      <div class="collider-grid">
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <rect x="5" y="5" width="50" height="40" rx="3" fill="none" stroke="#4f46e5" stroke-width="2"/>
+          </svg>
+          <span>Box Collider</span>
+        </div>
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <circle cx="30" cy="25" r="20" fill="none" stroke="#059669" stroke-width="2"/>
+          </svg>
+          <span>Sphere Collider</span>
+        </div>
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <ellipse cx="30" cy="25" rx="12" ry="20" fill="none" stroke="#d97706" stroke-width="2"/>
+          </svg>
+          <span>Capsule Collider</span>
+        </div>
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <polygon points="30,5 55,45 5,45" fill="none" stroke="#dc2626" stroke-width="2"/>
+          </svg>
+          <span>Mesh Collider</span>
+        </div>
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <rect x="5" y="20" width="50" height="15" rx="2" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="4 2"/>
+          </svg>
+          <span>Trigger Zone</span>
+        </div>
+        <div class="collider-item">
+          <svg width="60" height="50" viewBox="0 0 60 50">
+            <ellipse cx="30" cy="38" rx="25" ry="6" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+            <ellipse cx="30" cy="18" rx="14" ry="4" fill="none" stroke="#8b5cf6" stroke-width="2"/>
+            <line x1="16" y1="18" x2="5" y2="38" stroke="#8b5cf6" stroke-width="2"/>
+            <line x1="44" y1="18" x2="55" y2="38" stroke="#8b5cf6" stroke-width="2"/>
+          </svg>
+          <span>Wheel Collider</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="demo-label">Live Demo — Collision Detection</div>
+      <div class="anim-box" style="height:300px">
+        <canvas id="collision-canvas" width="500" height="300"></canvas>
+        <div class="anim-label">Collision Response</div>
+      </div>
+      <div class="anim-controls">
+        <label>Speed</label>
+        <input type="range" id="coll-speed" min="1" max="6" value="3">
+        <label>Elasticity</label>
+        <input type="range" id="coll-elasticity" min="0" max="1" value="0.8" step="0.1">
+        <button onclick="resetCollision()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 reveal" style="margin-top:32px">
+    <div class="card">
+      <h4 style="font-weight:700;margin-bottom:12px">Collision vs Trigger</h4>
+      <table class="comparison-table">
+        <tr><th>Feature</th><th>Collision</th><th>Trigger</th></tr>
+        <tr><td>Physical Response</td><td><span class="tag green">Yes</span></td><td><span class="tag red">No</span></td></tr>
+        <tr><td>Blocks Movement</td><td><span class="tag green">Yes</span></td><td><span class="tag red">No</span></td></tr>
+        <tr><td>Event Fired</td><td><span class="tag green">Yes</span></td><td><span class="tag green">Yes</span></td></tr>
+        <tr><td>Performance</td><td><span class="tag orange">Heavier</span></td><td><span class="tag green">Lighter</span></td></tr>
+        <tr><td>Use Case</td><td>Walls, floors</td><td>Checkpoints, pickups</td></tr>
+      </table>
+    </div>
+
+    <div class="code-block" style="margin:0">
+      <div class="code-header">
+        <div class="code-dots"><i></i><i></i><i></i></div>
+        <span>CollisionHandler.cs</span>
+      </div>
+      <pre style="font-size:12px"><span class="cm">// ---- Collision Events ----</span>
+<span class="kw">void</span> <span class="fn">OnCollisionEnter</span>(<span class="tp">Collision</span> <span class="vr">col</span>)
+{
+    <span class="cm">// Fired once when collision starts</span>
+    <span class="kw">float</span> <span class="vr">impactForce</span> = <span class="vr">col</span>.<span class="prop">impulse</span>.<span class="prop">magnitude</span>;
+    <span class="tp">ContactPoint</span> <span class="vr">contact</span> = <span class="vr">col</span>.<span class="fn">GetContact</span>(<span class="num">0</span>);
+    <span class="fn">Debug.Log</span>(<span class="str">"Hit: "</span> + <span class="vr">col</span>.<span class="prop">gameObject</span>.<span class="prop">name</span>);
+}
+
+<span class="kw">void</span> <span class="fn">OnCollisionStay</span>(<span class="tp">Collision</span> <span class="vr">col</span>)
+{
+    <span class="cm">// Fires every frame while touching</span>
+}
+
+<span class="cm">// ---- Trigger Events ----</span>
+<span class="kw">void</span> <span class="fn">OnTriggerEnter</span>(<span class="tp">Collider</span> <span class="vr">other</span>)
+{
+    <span class="cm">// Checkpoint, item pickup, zone enter</span>
+    <span class="kw">if</span> (<span class="vr">other</span>.<span class="fn">CompareTag</span>(<span class="str">"Player"</span>))
+        <span class="fn">CollectItem</span>();
+}
+
+<span class="kw">void</span> <span class="fn">OnTriggerExit</span>(<span class="tp">Collider</span> <span class="vr">other</span>)
+{
+    <span class="cm">// Player left the zone</span>
+}</pre>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:24px">
+    <div class="highlight">
+      <strong>🎮 Real Game Example — Minecraft Collision:</strong>
+      <p>Minecraft uses AABB (Axis-Aligned Bounding Box) collision — the simplest and fastest type. Each block is a 1×1×1 box. This allows Minecraft to run collision checks on thousands of blocks efficiently, even on low-end hardware. The player's hitbox is a capsule approximately 0.6×1.8 blocks.</p>
+    </div>
+    <p style="margin-top:8px"><div class="game-badge">Minecraft — AABB block collision</div><div class="game-badge">CS:GO — Precise hitbox system</div><div class="game-badge">Fall Guys — Capsule + Mesh colliders</div></p>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 5. MOMENTUM ===== -->
+<section class="section" id="momentum">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">5</div>
+    <div>
+      <span class="section-label">Conservation Laws</span>
+      <h2 class="section-title">Momentum & Impulse</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero orange reveal">
+    <h2>Momentum — Mass in Motion</h2>
+    <p>Momentum is the product of mass and velocity. The Law of Conservation of Momentum states that in a closed system, total momentum never changes. This governs every ball bounce, vehicle crash, and explosion in games.</p>
+    <div class="big-number">p</div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="def-box">
+        <strong>Definition</strong>
+        <p>Momentum (p) = mass × velocity. A heavy, fast object has enormous momentum. A small, slow object has little. When objects collide, they exchange momentum. Total momentum before = total momentum after.</p>
+      </div>
+      <div class="formula-box">
+<span class="cm">// Momentum</span>
+<span class="vr">p</span> <span class="op">=</span> <span class="vr">m</span> <span class="op">×</span> <span class="vr">v</span>
+
+<span class="cm">// Conservation Law</span>
+<span class="vr">p_before</span> <span class="op">=</span> <span class="vr">p_after</span>
+<span class="vr">m1*v1</span> <span class="op">+</span> <span class="vr">m2*v2</span> <span class="op">=</span> <span class="vr">m1*v1'</span> <span class="op">+</span> <span class="vr">m2*v2'</span>
+
+<span class="cm">// Impulse = change in momentum</span>
+<span class="vr">J</span> <span class="op">=</span> <span class="vr">F</span> <span class="op">×</span> <span class="vr">t</span> <span class="op">=</span> <span class="vr">Δp</span> <span class="op">=</span> <span class="vr">m</span> <span class="op">×</span> <span class="vr">Δv</span>
+
+<span class="cm">// Elastic collision (e=1, no energy loss)</span>
+<span class="vr">v1'</span> <span class="op">=</span> (<span class="vr">m1-m2</span>)<span class="op">*</span><span class="vr">v1</span> <span class="op">+</span> <span class="num">2</span><span class="op">*</span><span class="vr">m2</span><span class="op">*</span><span class="vr">v2</span>) / (<span class="vr">m1+m2</span>)
+      </div>
+      <p style="margin-top:16px">
+        <div class="game-badge">Bowling games — Pin momentum transfer</div>
+        <div class="game-badge">Rocket League — Ball impulse from car</div>
+        <div class="game-badge">Billiards/Pool — Conservation of momentum</div>
+      </p>
+    </div>
+
+    <div>
+      <div class="demo-label">Live Demo — Momentum Transfer</div>
+      <div class="anim-box" style="height:280px">
+        <canvas id="momentum-canvas" width="500" height="280"></canvas>
+        <div class="anim-label">Newton's Cradle</div>
+      </div>
+      <div class="anim-controls">
+        <label>Balls to drop</label>
+        <input type="range" id="cradle-balls" min="1" max="4" value="1" step="1">
+        <button onclick="releaseCradle()">Release</button>
+        <button class="secondary" onclick="resetCradle()">Reset</button>
+      </div>
+      <div class="stats-panel" style="margin-top:12px">
+        <div class="stat-item"><div class="stat-val" id="mom-before">15.0</div><div class="stat-name">p Before</div></div>
+        <div class="stat-item"><div class="stat-val" id="mom-after">15.0</div><div class="stat-name">p After</div></div>
+        <div class="stat-item"><div class="stat-val" id="mom-conserved">✓</div><div class="stat-name">Conserved</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:32px">
+    <div class="card" style="border-left:4px solid var(--accent)">
+      <h4 style="font-weight:700;margin-bottom:8px">Elastic Collision</h4>
+      <p style="font-size:14px;color:var(--muted)">100% kinetic energy preserved. Perfect bounce — like billiard balls. Coefficient of restitution = 1.0</p>
+      <div class="tag green" style="margin-top:8px">e = 1.0</div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--yellow)">
+      <h4 style="font-weight:700;margin-bottom:8px">Inelastic Collision</h4>
+      <p style="font-size:14px;color:var(--muted)">Energy lost to deformation/heat. Car crashes, clay hitting walls. Most real-world collisions.</p>
+      <div class="tag orange" style="margin-top:8px">0 &lt; e &lt; 1</div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--red)">
+      <h4 style="font-weight:700;margin-bottom:8px">Perfectly Inelastic</h4>
+      <p style="font-size:14px;color:var(--muted)">Objects stick together after collision. Maximum energy loss. Used for magnetic grappling hooks.</p>
+      <div class="tag red" style="margin-top:8px">e = 0</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ============ NEW STYLES FOR IMPROVED SECTIONS ============ -->
+<style>
+/* Five-part teaching blocks */
+.part{border-radius:12px;padding:16px 20px;margin:16px 0;border:1px solid var(--border);border-left:4px solid #cbd5e1;background:var(--card)}
+.part h5{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.part p{margin:0;font-size:15px}
+.p-analogy{border-left-color:#f59e0b;background:linear-gradient(135deg,#fffbeb,#fef3c7)} .p-analogy h5{color:#b45309}
+.p-def{border-left-color:#4f46e5;background:linear-gradient(135deg,#f5f3ff,#ede9fe)} .p-def h5{color:#4f46e5} .p-def p{color:#3730a3}
+.p-pic{border-left-color:#0891b2;background:linear-gradient(135deg,#ecfeff,#cffafe)} .p-pic h5{color:#0e7490}
+.p-real{border-left-color:#e11d48;background:linear-gradient(135deg,#fff1f2,#ffe4e6)} .p-real h5{color:#be123c} .p-real p{color:#9f1239}
+.p-anim{border-left-color:#7c3aed} .p-anim h5{color:#7c3aed}
+/* Term cards with picture-icons */
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
+.term{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);transition:transform .2s}
+.term:hover{transform:translateY(-3px)}
+.term .ico{font-size:1.7rem;line-height:1}
+.term b{display:block;margin:8px 0 4px;font-size:1.02rem;color:var(--text)}
+.term .meaning{font-size:13.5px;color:var(--muted);margin:0}
+.term .eg{margin-top:10px;font-size:12.5px;background:#f1f5f9;border-radius:8px;padding:7px 10px;color:#334155}
+.term .eg b{display:inline;color:#0e7490;font-size:12.5px}
+/* Light picture/diagram box */
+.pic{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;margin:14px 0}
+.pic svg{max-width:100%;height:auto}
+.pic .cap{font-size:12.5px;color:var(--muted);margin-top:10px}
+/* Mini-game */
+.game-stage{background:#0b1020;border-radius:16px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.08)}
+.game-stage canvas{display:block;width:100%;cursor:crosshair}
+.game-hud{display:flex;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#111827;color:#e2e8f0;font-size:13px;align-items:center}
+.game-hud .pill{background:#1f2937;border:1px solid rgba(255,255,255,.08);border-radius:100px;padding:5px 13px}
+.game-hud .pill b{color:#818cf8}
+.game-hud button{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:7px 15px;font-weight:600;cursor:pointer;font-size:13px}
+.game-hud button:hover{background:#4338ca}
+.game-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(11,16,32,.85);color:#fff;text-align:center;gap:14px;padding:24px}
+.game-msg.hidden{display:none}
+.game-msg h3{color:#fff;font-size:1.6rem;font-weight:800}
+.game-msg p{color:#cbd5e1;max-width:420px}
+.game-msg button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:12px 26px;font-weight:700;cursor:pointer;font-size:16px}
+/* Quiz */
+.quiz{display:flex;flex-direction:column;gap:14px}
+.q{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 22px;box-shadow:var(--shadow)}
+.q p{margin:0 0 10px;font-weight:600;font-size:1.02rem}
+.q button{background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.q .ans{display:none;margin-top:12px;color:#065f46;background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:11px 15px;font-size:14.5px;line-height:1.6}
+.q.open .ans{display:block}
+.summary-box{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:18px;padding:34px;color:#fff;margin-top:8px}
+.summary-box h3{color:#fff;margin-bottom:16px;font-weight:800;font-size:1.4rem}
+.summary-box ul{margin:0;padding-left:22px;line-height:2}
+.summary-box li{color:rgba(255,255,255,.92)}
+</style>
+
+<!-- ===== 6. UNITY PHYSICS ===== -->
+<section class="section" id="unity">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">6</div>
+    <div>
+      <span class="section-label">Engine Deep Dive</span>
+      <h2 class="section-title">How a Game Engine Handles Physics</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero dark reveal">
+    <h2>The Engine is a Tiny Robot Referee</h2>
+    <p>A game engine like Unity has a built-in “physics engine” — a tiny robot referee that knows the rules of the real world (gravity, pushing, bouncing) and applies them to every object, many times every second, so the game feels real.</p>
+    <div class="big-number">⚙️</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 Simple Analogy</h5>
+    <p>Imagine a super-fast robot that, 50 times every second, looks at every toy on the floor and asks: “Are you falling? Did you bump into something? Should you bounce?” Then it nudges each toy a tiny bit. It does this so quickly that to your eyes the toys look like they are moving smoothly and naturally — just like real life.</p>
+  </div>
+
+  <div class="part p-def reveal">
+    <h5>📖 Definition</h5>
+    <p>A <strong>physics engine</strong> is the part of a game engine that simulates motion, gravity, and collisions. It runs on a <strong>fixed timestep</strong> — a steady “heartbeat” (Unity’s default is every 0.02 seconds, i.e. 50 beats per second). On each beat it moves objects, checks for collisions, and resolves them. This is kept separate from <strong>drawing</strong> the picture on screen, so the physics stays steady even if the graphics speed up or slow down.</p>
+  </div>
+
+  <div class="part p-pic reveal">
+    <h5>🖼️ Picture — The Words You Need to Know</h5>
+    <div class="terms">
+      <div class="term"><span class="ico">📦</span><b>Rigidbody</b><p class="meaning">A label that says “the robot referee controls this object.” It gives the object mass and lets gravity and forces push it.</p><div class="eg"><b>Example:</b> a barrel that can be pushed and falls over.</div></div>
+      <div class="term"><span class="ico">🛡️</span><b>Collider</b><p class="meaning">An invisible shape (box, ball, capsule) wrapped around an object so the engine knows when two things touch.</p><div class="eg"><b>Example:</b> the invisible bubble around a coin you walk into.</div></div>
+      <div class="term"><span class="ico">💓</span><b>Fixed Timestep</b><p class="meaning">The steady heartbeat of the physics. Same gap of time every beat, so motion is fair and repeatable.</p><div class="eg"><b>Example:</b> a metronome ticking 50 times a second.</div></div>
+      <div class="term"><span class="ico">🪀</span><b>Kinematic</b><p class="meaning">An object moved by your rules, not by gravity. The referee won’t push it, but it can push others.</p><div class="eg"><b>Example:</b> a moving platform that never falls.</div></div>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 Animation — The Physics “Heartbeat”</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Watch the steady physics beats (purple, evenly spaced) versus the wobbly drawing frames (green). The ball only truly <em>moves</em> on a purple beat — the green frames just re-draw it.</p>
+    <div class="anim-box" style="height:240px">
+      <canvas id="heartbeat-canvas"></canvas>
+      <div class="anim-label">Fixed Physics Beat vs Render Frame</div>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 ⭐ Star Artifact — “Why Fast Bullets Go Through Walls” (Tunneling)</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">A common bug: a very fast object can <strong>skip over</strong> a thin wall because between two heartbeats it jumped past it. This is called <strong>tunneling</strong>. Fire the ball and toggle the detection mode to see the fix.</p>
+    <div class="anim-box" style="height:260px">
+      <canvas id="tunnel-canvas"></canvas>
+      <div class="anim-label">Discrete vs Continuous Collision</div>
+    </div>
+    <div class="anim-controls">
+      <button onclick="fireTunnel()">🔫 Fire Ball</button>
+      <label>Speed</label>
+      <input type="range" id="tunnel-speed" min="6" max="60" value="42">
+      <button class="secondary" id="tunnel-mode" onclick="toggleTunnelMode()">Mode: Discrete (cheap)</button>
+    </div>
+    <div class="highlight" style="margin-top:14px">
+      <strong>How it works:</strong>
+      <p><strong>Discrete</strong> only checks “am I touching the wall right now?” on each heartbeat — a fast ball is past the wall before the next check, so it tunnels through. <strong>Continuous</strong> draws a line from the old spot to the new spot and asks “did my path cross the wall?” — so it catches the ball even at high speed. Discrete is cheaper; use Continuous only for fast things like bullets.</p>
+    </div>
+  </div>
+
+  <div class="part p-real reveal">
+    <h5>🌍 Real-Life Implication</h5>
+    <p>Every shooter you have played uses Continuous collision for bullets so they don’t pass through enemies. Slow, heavy objects (crates, the player) use cheap Discrete to save the computer’s effort. Mobile games on a basic Android phone in Pakistan rely on this trick to run smoothly without draining the battery.</p>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 7. STUNNING EFFECTS ===== -->
+<section class="section" id="effects">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">7</div>
+    <div>
+      <span class="section-label">Visual Spectacle</span>
+      <h2 class="section-title">Stunning Physics Effects</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero red reveal">
+    <h2>Physics + Art = Movie-Like Moments</h2>
+    <p>Explosions that throw debris, characters that flop when they fall, flags that wave in the wind — these jaw-dropping moments are mostly physics. The engine moves hundreds of little pieces, and artists add colour and light on top.</p>
+    <div class="big-number">FX</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 Simple Analogy</h5>
+    <p>Think of a bag of marbles you throw in the air. Each marble flies on its own, falls, and bounces. An <strong>explosion</strong> is just lots of tiny marbles pushed outward at once. A <strong>ragdoll</strong> is a puppet whose strings were cut — it flops where gravity pulls it. <strong>Cloth</strong> is a net of beads tied together that sways when wind pushes it.</p>
+  </div>
+
+  <div class="part p-pic reveal">
+    <h5>🖼️ Picture — The Words You Need to Know</h5>
+    <div class="terms">
+      <div class="term"><span class="ico">✨</span><b>Particle</b><p class="meaning">One tiny dot of debris, smoke, or spark. An effect is made of hundreds or thousands of them.</p><div class="eg"><b>Example:</b> one spark flying from a firework.</div></div>
+      <div class="term"><span class="ico">💥</span><b>Explosion Force</b><p class="meaning">A push that shoots outward from a centre point and gets weaker the farther away you are.</p><div class="eg"><b>Example:</b> a grenade flinging nearby barrels away.</div></div>
+      <div class="term"><span class="ico">🧍</span><b>Ragdoll</b><p class="meaning">A character’s skeleton turned into floppy connected bones that obey gravity instead of an animation.</p><div class="eg"><b>Example:</b> an enemy tumbling down stairs after being hit.</div></div>
+      <div class="term"><span class="ico">🏳️</span><b>Cloth / Soft Body</b><p class="meaning">A grid of points joined by tiny “springs” so the surface can bend, wave, and ripple.</p><div class="eg"><b>Example:</b> a hero’s cape or a flag flapping.</div></div>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 Animation — Explosion of Particles</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Each spark is one particle. They all fly outward, then gravity drags them down. Change how many sparks and how strong gravity is.</p>
+    <div class="anim-box" style="height:300px">
+      <canvas id="explosion-canvas"></canvas>
+      <div class="anim-label">Particle Burst + Gravity</div>
+    </div>
+    <div class="anim-controls">
+      <label>Sparks</label>
+      <input type="range" id="exp-intensity" min="20" max="120" value="70">
+      <label>Gravity</label>
+      <input type="range" id="exp-gravity" min="0" max="20" value="7">
+      <button onclick="triggerExplosion()">💥 Explode</button>
+    </div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div class="part p-anim" style="border-left-color:#7c3aed">
+      <h5>🎬 ⭐ Artifact — Grab the Ragdoll</h5>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:10px">This puppet is made of dots joined by bones. <strong>Click and drag</strong> any dot and fling it — gravity and the bone lengths do the rest, just like a real ragdoll.</p>
+      <div class="anim-box" style="height:300px">
+        <canvas id="ragdoll-canvas"></canvas>
+        <div class="anim-label">Drag to fling · Verlet ragdoll</div>
+      </div>
+      <div class="anim-controls">
+        <button onclick="kickRagdoll()">🦵 Kick it!</button>
+        <button class="secondary" onclick="resetRagdoll()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="part p-anim" style="border-left-color:#7c3aed">
+      <h5>🎬 ⭐ Artifact — Flag in the Wind (Cloth)</h5>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:10px">A flag is a net of beads tied together. Pinned on the left, it waves as wind pushes each bead. <strong>Drag</strong> the cloth, or change the wind.</p>
+      <div class="anim-box" style="height:300px">
+        <canvas id="cloth-canvas"></canvas>
+        <div class="anim-label">Soft-body cloth · drag me</div>
+      </div>
+      <div class="anim-controls">
+        <label>Wind</label>
+        <input type="range" id="cloth-wind" min="0" max="60" value="25">
+        <button class="secondary" onclick="resetCloth()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="part p-real reveal">
+    <h5>🌍 Real-Life Implication</h5>
+    <p>Call of Duty grenades use explosion force; GTA and Skyrim use ragdolls so every fall looks different; Assassin’s Creed capes and Genshin Impact characters use cloth simulation. The same maths runs flag and dupatta animations in mobile games.</p>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 8. MATERIALS ===== -->
+<section class="section" id="materials">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">8</div>
+    <div>
+      <span class="section-label">Surfaces</span>
+      <h2 class="section-title">Materials — Bounciness &amp; Friction</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero teal reveal">
+    <h2>Why Ice is Slippery and Rubber Grips</h2>
+    <p>A “physics material” tells the engine how a surface behaves: how much it <strong>bounces</strong> and how much it <strong>grips</strong> (friction). It is the only difference between an ice level and a rubber floor.</p>
+    <div class="big-number">M</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 Simple Analogy</h5>
+    <p>Drop a rubber ball and it jumps back up — it is <em>bouncy</em>. Drop a lump of wet clay and it goes “splat” and stays — <em>not bouncy</em>. Now slide on ice in socks: you keep going because ice has <em>low grip</em>. Try the same on a rubber mat: you stop at once because rubber has <em>high grip</em>. Bounciness and grip are exactly what a physics material controls.</p>
+  </div>
+
+  <div class="part p-pic reveal">
+    <h5>🖼️ Picture — The Words You Need to Know</h5>
+    <div class="terms">
+      <div class="term"><span class="ico">🏀</span><b>Bounciness (Restitution)</b><p class="meaning">How much energy comes back after a hit. 0 = dead splat, 1 = bounces back to the same height forever.</p><div class="eg"><b>Example:</b> a basketball ≈ 0.8, wet clay ≈ 0.</div></div>
+      <div class="term"><span class="ico">🧊</span><b>Friction</b><p class="meaning">How much a surface grips and slows sliding. Low = slippery ice, high = sticky rubber.</p><div class="eg"><b>Example:</b> ice ≈ 0.05, rubber ≈ 0.8.</div></div>
+      <div class="term"><span class="ico">🛑</span><b>Static Friction</b><p class="meaning">The grip that must be beaten to <em>start</em> a still object moving.</p><div class="eg"><b>Example:</b> a heavy box that won’t budge at first.</div></div>
+      <div class="term"><span class="ico">➡️</span><b>Dynamic Friction</b><p class="meaning">The grip that slows an object that is <em>already</em> sliding.</p><div class="eg"><b>Example:</b> the box slowing down once it slides.</div></div>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 Animation — Bounce Height vs Material</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Four balls dropped from the same height. The dashed line marks how high each one bounces back — proof that bouncier materials keep more energy.</p>
+    <div class="anim-box" style="height:300px">
+      <canvas id="bounce-canvas"></canvas>
+      <div class="anim-label">Restitution Comparison</div>
+    </div>
+    <div class="anim-controls">
+      <button onclick="launchBalls()">⬇ Drop All Balls</button>
+      <button class="secondary" onclick="resetBalls()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 ⭐ Artifact — Friction Ramp (Ice vs Rubber vs Metal)</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Tilt the ramp and let three blocks go. Ice slides far, metal slides a bit, rubber grips and barely moves — all from one number: friction.</p>
+    <div class="anim-box" style="height:300px">
+      <canvas id="friction-canvas"></canvas>
+      <div class="anim-label">Friction on a Slope</div>
+    </div>
+    <div class="anim-controls">
+      <label>Ramp tilt</label>
+      <input type="range" id="ramp-angle" min="5" max="40" value="22">
+      <button onclick="releaseBlocks()">▶ Release Blocks</button>
+      <button class="secondary" onclick="resetBlocks()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:24px">
+    <div class="material-card">
+      <div class="material-header" style="background:linear-gradient(135deg,#dc2626,#b91c1c)"><h4 style="color:#fff;font-weight:700">🔴 Rubber</h4></div>
+      <div class="material-body">
+        <div class="material-stat"><span>Bounciness</span><div class="bar"><div class="bar-fill" style="width:80%;background:#dc2626"></div></div><span style="color:var(--red);font-weight:700">0.80</span></div>
+        <div class="material-stat"><span>Friction</span><div class="bar"><div class="bar-fill" style="width:80%;background:#dc2626"></div></div><span>0.8</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px">Use: balls, tyres, grippy floors</p>
+        <div class="game-badge">Rocket League</div>
+      </div>
+    </div>
+    <div class="material-card">
+      <div class="material-header" style="background:linear-gradient(135deg,#0891b2,#0e7490)"><h4 style="color:#fff;font-weight:700">🔵 Ice</h4></div>
+      <div class="material-body">
+        <div class="material-stat"><span>Bounciness</span><div class="bar"><div class="bar-fill" style="width:10%;background:#0891b2"></div></div><span style="color:#0891b2;font-weight:700">0.10</span></div>
+        <div class="material-stat"><span>Friction</span><div class="bar"><div class="bar-fill" style="width:5%;background:#0891b2"></div></div><span>0.05</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px">Use: ice levels, slippery floors</p>
+        <div class="game-badge">Mario Kart</div>
+      </div>
+    </div>
+    <div class="material-card">
+      <div class="material-header" style="background:linear-gradient(135deg,#ca8a04,#a16207)"><h4 style="color:#fff;font-weight:700">🟡 Metal</h4></div>
+      <div class="material-body">
+        <div class="material-stat"><span>Bounciness</span><div class="bar"><div class="bar-fill" style="width:30%;background:#ca8a04"></div></div><span style="color:#ca8a04;font-weight:700">0.30</span></div>
+        <div class="material-stat"><span>Friction</span><div class="bar"><div class="bar-fill" style="width:50%;background:#ca8a04"></div></div><span>0.5</span></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px">Use: weapons, vehicles, crates</p>
+        <div class="game-badge">Half-Life 2</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="part p-real reveal">
+    <h5>🌍 Real-Life Implication</h5>
+    <p>Ice stages in Mario, the grip of Rocket League’s ball, and the slide of a hockey puck are all one friction slider. Game designers tune these numbers for hours to make a level feel “right.”</p>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 9. CONSTRAINTS ===== -->
+<section class="section" id="constraints">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">9</div>
+    <div>
+      <span class="section-label">Joints &amp; Constraints</span>
+      <h2 class="section-title">Chains, Ropes &amp; Hinges</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero purple reveal">
+    <h2>Rules That Tie Objects Together</h2>
+    <p>A <strong>joint</strong> connects two objects and limits how they can move apart. A door swings on a <strong>hinge</strong>, a rope is a long line of small links, and a spring pulls things back. These rules build doors, bridges, grappling hooks and chains.</p>
+    <div class="big-number">🔗</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 Simple Analogy</h5>
+    <p>A <strong>hinge</strong> is like your elbow — it only bends one way, not sideways. A <strong>rope</strong> is a string of beads: each bead can swing, but they must stay tied at a fixed distance, so the whole thing droops and sways. A <strong>spring</strong> is like a rubber band that always tries to pull back to its resting shape, like a screen door that closes itself.</p>
+  </div>
+
+  <div class="part p-pic reveal">
+    <h5>🖼️ Picture — The Words You Need to Know</h5>
+    <div class="terms">
+      <div class="term"><span class="ico">🚪</span><b>Hinge Joint</b><p class="meaning">Lets an object rotate around just one line (one axis), like a door or a wheel.</p><div class="eg"><b>Example:</b> a swinging saloon door.</div></div>
+      <div class="term"><span class="ico">🪢</span><b>Rope / Chain</b><p class="meaning">Many small links joined end-to-end, each staying a fixed distance from the next.</p><div class="eg"><b>Example:</b> a grappling hook line.</div></div>
+      <div class="term"><span class="ico">🪀</span><b>Spring Joint</b><p class="meaning">Pulls two objects back toward a rest position; the stronger the spring, the snappier the return.</p><div class="eg"><b>Example:</b> a car’s suspension, a bungee.</div></div>
+      <div class="term"><span class="ico">📐</span><b>Joint Limit</b><p class="meaning">A maximum and minimum angle a joint may turn, so a door can’t spin all the way around.</p><div class="eg"><b>Example:</b> a door that only opens 90°.</div></div>
+    </div>
+  </div>
+
+  <div class="grid-2 reveal">
+    <div class="part p-anim" style="border-left-color:#7c3aed">
+      <h5>🎬 ⭐ Artifact — Swinging Hinge Door</h5>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Push the door — it swings on its hinge, stops at its limits, and a spring gently closes it again. Strengthen the spring to make it snap shut.</p>
+      <div class="anim-box" style="height:300px">
+        <canvas id="hinge-canvas"></canvas>
+        <div class="anim-label">Hinge + Limits + Spring</div>
+      </div>
+      <div class="anim-controls">
+        <button onclick="pushDoor()">👉 Push Door</button>
+        <label>Spring</label>
+        <input type="range" id="hinge-spring" min="0" max="100" value="35">
+        <button class="secondary" onclick="resetHinge()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div class="part p-anim" style="border-left-color:#7c3aed">
+      <h5>🎬 ⭐ Artifact — Swinging Rope</h5>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:10px">A rope of links with a heavy ball at the end. <strong>Drag it</strong> and let go — it swings and settles, just like a real chain.</p>
+      <div class="anim-box" style="height:300px">
+        <canvas id="rope-canvas"></canvas>
+        <div class="anim-label">Verlet rope · drag the ball</div>
+      </div>
+      <div class="anim-controls">
+        <label>Links</label>
+        <input type="range" id="rope-segs" min="6" max="28" value="16" step="1">
+        <label>Gravity</label>
+        <input type="range" id="rope-gravity" min="0" max="20" value="9">
+        <button class="secondary" onclick="resetRope()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="part p-real reveal">
+    <h5>🌍 Real-Life Implication</h5>
+    <p>God of War’s chained axe, Sekiro’s grappling rope, every swinging door and drawbridge, and a car’s bouncy suspension in racing games are all joints. Ragdolls (Section 7) are just many joints chained into a skeleton.</p>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 10. ADVANCED / OPTIMIZATION ===== -->
+<section class="section" id="advanced">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">10</div>
+    <div>
+      <span class="section-label">Advanced</span>
+      <h2 class="section-title">Making Physics Fast (Optimization)</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero dark reveal" style="background:linear-gradient(135deg,#134e4a,#0f766e)">
+    <h2>How Engines Handle 1000s of Objects</h2>
+    <p>Checking if every object touches every other object is far too slow. Engines use clever shortcuts so even a phone can run big, busy scenes smoothly.</p>
+    <div class="big-number">∞</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 Simple Analogy</h5>
+    <p>Imagine a class of 30 children and you must find every pair that is holding hands. Asking “is each child holding hands with every other child?” is 435 questions! Smarter: first split children into corners of the room, and only check pairs in the <em>same</em> corner. That is exactly the shortcut a physics engine uses — it is called the <strong>broad phase</strong>.</p>
+  </div>
+
+  <div class="part p-pic reveal">
+    <h5>🖼️ Picture — The Words You Need to Know</h5>
+    <div class="terms">
+      <div class="term"><span class="ico">🔍</span><b>Broad Phase</b><p class="meaning">A fast first pass that groups objects into a grid and only checks neighbours that could possibly touch.</p><div class="eg"><b>Example:</b> only compare toys in the same box.</div></div>
+      <div class="term"><span class="ico">🎯</span><b>Narrow Phase</b><p class="meaning">The careful exact check, done only on the few pairs the broad phase flagged.</p><div class="eg"><b>Example:</b> measuring if two flagged toys really overlap.</div></div>
+      <div class="term"><span class="ico">😴</span><b>Sleeping</b><p class="meaning">An object that has stopped moving is put to “sleep” and skipped, until something bumps it awake.</p><div class="eg"><b>Example:</b> a settled pile of crates stops being simulated.</div></div>
+      <div class="term"><span class="ico">🧱</span><b>Layers</b><p class="meaning">Groups that decide who can collide with whom, so pointless checks are skipped entirely.</p><div class="eg"><b>Example:</b> bullets ignore the background scenery.</div></div>
+    </div>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 ⭐ Artifact — Smart vs Dumb Collision Checks</h5>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:10px">Same bouncing balls, two strategies. “Brute force” checks every pair; “Grid (broad phase)” only checks neighbours in the same cell. Watch the <strong>checks-per-frame</strong> counter — smaller is faster!</p>
+    <div class="anim-box" style="height:300px">
+      <canvas id="broadphase-canvas"></canvas>
+      <div class="anim-label">Collision Check Counter</div>
+    </div>
+    <div class="anim-controls">
+      <button id="bp-mode" onclick="toggleBroadphase()">Mode: Grid (smart)</button>
+      <label>Balls</label>
+      <input type="range" id="bp-count" min="10" max="120" value="60">
+    </div>
+  </div>
+
+  <div class="grid-3 reveal">
+    <div class="card" style="border-top:4px solid var(--accent)">
+      <h4 style="font-weight:700;margin-bottom:10px">🚗 Vehicle Physics</h4>
+      <p style="font-size:14px;color:var(--muted)">Each wheel is simulated with springy suspension, grip, and steering, so cars lean in corners and bounce over bumps.</p>
+      <div class="game-badge">Forza</div><div class="game-badge">BeamNG.drive</div>
+    </div>
+    <div class="card" style="border-top:4px solid var(--green)">
+      <h4 style="font-weight:700;margin-bottom:10px">🌊 Fluid Simulation</h4>
+      <p style="font-size:14px;color:var(--muted)">Water is treated as thousands of tiny droplet-particles that push on each other, making realistic waves and splashes.</p>
+      <div class="game-badge">Sea of Thieves</div>
+    </div>
+    <div class="card" style="border-top:4px solid var(--orange)">
+      <h4 style="font-weight:700;margin-bottom:10px">💥 Destruction</h4>
+      <p style="font-size:14px;color:var(--muted)">Walls are pre-cut into shards that sleep until a hard enough hit wakes them and lets them tumble apart.</p>
+      <div class="game-badge">Teardown</div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top:32px">
+    <h3 style="font-weight:700;margin-bottom:16px">📋 One-Page Physics Cheat-Sheet</h3>
+    <div class="card">
+      <table class="comparison-table">
+        <tr><th>Idea</th><th>In Plain Words</th><th>Game Example</th></tr>
+        <tr><td><strong>Velocity</strong></td><td>How fast + which direction</td><td><span class="tag purple">Rocket League ball</span></td></tr>
+        <tr><td><strong>Acceleration</strong></td><td>Speeding up or slowing down</td><td><span class="tag blue">Racing cars</span></td></tr>
+        <tr><td><strong>Gravity</strong></td><td>The pull that makes things fall</td><td><span class="tag green">Every platformer</span></td></tr>
+        <tr><td><strong>Momentum</strong></td><td>Heavy + fast = hard to stop</td><td><span class="tag orange">Pool / billiards</span></td></tr>
+        <tr><td><strong>Restitution</strong></td><td>How bouncy a hit is</td><td><span class="tag purple">Bouncing grenades</span></td></tr>
+        <tr><td><strong>Friction</strong></td><td>How much a surface grips</td><td><span class="tag red">Ice vs sand levels</span></td></tr>
+        <tr><td><strong>Hinge</strong></td><td>Swings on one line</td><td><span class="tag blue">Doors, bridges</span></td></tr>
+        <tr><td><strong>Spring</strong></td><td>Pulls back to rest</td><td><span class="tag green">Suspension, bungee</span></td></tr>
+        <tr><td><strong>Broad phase</strong></td><td>Only check nearby pairs</td><td><span class="tag orange">Big crowd scenes</span></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== 11. MINI GAME (built by Claude) ===== -->
+<section class="section" id="game">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">🎮</div>
+    <div>
+      <span class="section-label">Put It All Together</span>
+      <h2 class="section-title">Mini-Game: Cannon Knockdown</h2>
+    </div>
+  </div>
+
+  <div class="topic-hero orange reveal">
+    <h2>One Tiny Game = Every Concept</h2>
+    <p>This playable game uses <strong>gravity</strong> (the ball curves down), <strong>velocity &amp; acceleration</strong> (aim and power), <strong>collision</strong> (ball hits crates), <strong>momentum</strong> (heavy ball shoves crates), <strong>restitution</strong> (the bounce) and <strong>friction</strong> (crates slow on the platform). Knock every crate off the ledge!</p>
+    <div class="big-number">🎯</div>
+  </div>
+
+  <div class="part p-analogy reveal">
+    <h5>🧸 How To Play</h5>
+    <p><strong>1.</strong> Drag <em>backwards</em> from the cannon (bottom-left) — like pulling a slingshot. The dotted line shows where the ball will go. <strong>2.</strong> Let go to fire. <strong>3.</strong> Knock all the crates off the platform to win. The HUD shows your live velocity, the gravity pulling the ball down, and your score.</p>
+  </div>
+
+  <div class="part p-anim reveal">
+    <h5>🎬 Play the Game</h5>
+    <div class="game-stage">
+      <canvas id="game-canvas"></canvas>
+      <div class="game-msg" id="game-msg">
+        <h3>🎯 Cannon Knockdown</h3>
+        <p>Drag backwards from the cannon to aim &amp; set power, then release to fire. Clear all the crates off the ledge!</p>
+        <button onclick="startGame()">▶ Start Playing</button>
+      </div>
+    </div>
+    <div class="game-hud">
+      <span class="pill">Score: <b id="g-score">0</b></span>
+      <span class="pill">Shots: <b id="g-shots">0</b></span>
+      <span class="pill">Crates left: <b id="g-crates">0</b></span>
+      <span class="pill">Power: <b id="g-power">0</b></span>
+      <span class="pill">Velocity: <b id="g-vel">0</b> px/s</span>
+      <span class="pill">Gravity: <b id="g-grav">↓</b></span>
+      <button onclick="resetGame()">↺ New Round</button>
+    </div>
+    <div class="highlight" style="margin-top:14px">
+      <strong>Watch the concepts live:</strong>
+      <p>The ball leaves the cannon with a <em>velocity</em> (your drag). Every frame, <em>gravity</em> adds downward speed (<em>acceleration</em>), curving the path. When the ball <em>collides</em> with a crate, its <em>momentum</em> shoves the crate; the crate bounces a little (<em>restitution</em>) and slides, then <em>friction</em> slows it on the platform. Crates pushed past the edge fall and score.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== TEST YOURSELF ===== -->
+<section class="section" id="quiz">
+<div class="container">
+  <div class="section-number reveal">
+    <div class="num">✅</div>
+    <div>
+      <span class="section-label">Check Your Understanding</span>
+      <h2 class="section-title">Test Yourself</h2>
+    </div>
+  </div>
+  <div class="quiz reveal">
+    <div class="q">
+      <p>Q1. Why does the physics engine run on a fixed “heartbeat” (timestep) instead of once per drawn frame?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans">So motion stays steady and fair no matter how fast or slow the graphics are. A fixed timestep makes the simulation repeatable and stable.</div>
+    </div>
+    <div class="q">
+      <p>Q2. A fast bullet passes straight through a thin wall. What is this bug called, and which collision mode fixes it?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans">It is called <strong>tunneling</strong>. <strong>Continuous</strong> collision detection fixes it by checking the whole path from the old position to the new one, instead of just the current spot.</div>
+    </div>
+    <div class="q">
+      <p>Q3. One ball bounces almost back to its start height; another goes “splat.” Which physics property is different?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans"><strong>Bounciness (restitution)</strong>. A high value (near 1) keeps energy and bounces high; a low value (near 0) loses energy and barely bounces.</div>
+    </div>
+    <div class="q">
+      <p>Q4. On an ice level you keep sliding, but on rubber you stop fast. Which property causes this?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans"><strong>Friction</strong>. Ice has very low friction (low grip), rubber has high friction (high grip).</div>
+    </div>
+    <div class="q">
+      <p>Q5. What kind of joint lets a door swing open but not spin all the way around?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans">A <strong>hinge joint</strong> with <strong>limits</strong> (e.g. 0° to 90°). A spring can be added to make it close itself.</div>
+    </div>
+    <div class="q">
+      <p>Q6. Why do engines use a “broad phase” grid before checking exact collisions?</p>
+      <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+      <div class="ans">Checking every pair of objects is far too slow. The broad phase groups objects into grid cells and only does the expensive exact check on nearby pairs, hugely reducing the number of checks.</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<hr class="divider">
+
+<!-- ===== SUMMARY ===== -->
+<section class="section" id="summary" style="padding-top:40px">
+<div class="container">
+  <div class="summary-box reveal">
+    <h3>⭐ Key Takeaways</h3>
+    <ul>
+      <li>A <strong>physics engine</strong> is a fast robot referee that applies real-world rules on a steady <strong>fixed timestep</strong> (heartbeat).</li>
+      <li><strong>Rigidbody</strong> = the engine controls it; <strong>Collider</strong> = its invisible touch-shape.</li>
+      <li>Fast objects need <strong>Continuous</strong> collision to avoid <strong>tunneling</strong> through thin walls.</li>
+      <li>Big effects (explosions, ragdolls, cloth) are just lots of small <strong>particles</strong> or joined points obeying gravity.</li>
+      <li><strong>Restitution</strong> controls bounce; <strong>friction</strong> controls grip — together they define every surface.</li>
+      <li><strong>Joints</strong> (hinge, rope, spring) tie objects together to build doors, chains and bridges.</li>
+      <li>Engines stay fast using the <strong>broad phase</strong>, <strong>sleeping</strong> objects and collision <strong>layers</strong>.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div style="max-width:700px;margin:0 auto">
+    <div style="font-size:2rem;margin-bottom:12px">⚙️</div>
+    <h3 style="color:#fff;font-weight:700;margin-bottom:8px">Game Physics — Complete Lecture</h3>
+    <p>Covering velocity, acceleration, collision, momentum, Unity physics, materials, constraints, ropes, hinges, and advanced effects.</p>
+    <div style="margin-top:24px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap">
+      <span class="tag purple">Unity C#</span>
+      <span class="tag green">PhysX Engine</span>
+      <span class="tag blue">Interactive Demos</span>
+      <span class="tag orange">Game Examples</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+// ===== PARTICLES =====
+(function(){
+  const container = document.getElementById('particles');
+  for(let i=0;i<60;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;animation-delay:${Math.random()*8}s;animation-duration:${4+Math.random()*6}s;width:${2+Math.random()*4}px;height:${2+Math.random()*4}px;background:hsl(${220+Math.random()*60},80%,70%,0.6)`;
+    container.appendChild(p);
+  }
+})();
+
+// ===== PROGRESS BAR =====
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  const pct=h.scrollTop/(h.scrollHeight-h.clientHeight)*100;
+  document.getElementById('progress').style.width=pct+'%';
+});
+
+// ===== SCROLL REVEAL =====
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible')}});
+},{threshold:0.08});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// ===== NAV ACTIVE =====
+const sections=document.querySelectorAll('section[id]');
+const navLinks=document.querySelectorAll('.toc-nav a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(scrollY>=s.offsetTop-120)cur=s.id});
+  navLinks.forEach(a=>{
+    a.classList.toggle('active',a.getAttribute('href')==='#'+cur);
+  });
+});
+
+// ===== PIPELINE ANIMATION =====
+(function(){
+  const cv=document.getElementById('pipeline-canvas');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  cv.width=cv.parentElement.offsetWidth||900;cv.height=200;
+  const stages=['Input','Broad Phase','Narrow Phase','Constraint Solver','Integration','Output'];
+  const colors=['#818cf8','#4f46e5','#7c3aed','#a855f7','#ec4899','#f43f5e'];
+  let t=0,active=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,cv.width,cv.height);
+    const n=stages.length,w=cv.width,h=cv.height;
+    const bw=Math.min(110,(w-60)/n-20);
+    const bh=56,by=(h-bh)/2,gap=(w-60-n*bw)/(n-1);
+    stages.forEach((s,i)=>{
+      const x=30+i*(bw+gap);
+      const isActive=i===active;
+      ctx.save();
+      if(isActive){ctx.shadowColor=colors[i];ctx.shadowBlur=18}
+      ctx.fillStyle=isActive?colors[i]:'rgba(255,255,255,0.05)';
+      ctx.strokeStyle=isActive?colors[i]:'rgba(255,255,255,0.15)';
+      ctx.lineWidth=isActive?2:1;
+      ctx.beginPath();ctx.roundRect(x,by,bw,bh,8);ctx.fill();ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle=isActive?'#fff':'rgba(255,255,255,0.5)';
+      ctx.font=`${isActive?'600':'400'} 12px Inter,sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(s,x+bw/2,by+bh/2);
+      if(i<n-1){
+        const ax=x+bw+4,ay=by+bh/2;
+        ctx.strokeStyle=i<active?colors[i]:'rgba(255,255,255,0.15)';
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ax+gap-8,ay);ctx.stroke();
+        ctx.fillStyle=i<active?colors[i]:'rgba(255,255,255,0.15)';
+        ctx.beginPath();ctx.moveTo(ax+gap-8,ay-5);ctx.lineTo(ax+gap,ay);ctx.lineTo(ax+gap-8,ay+5);ctx.fill();
+      }
+    });
+    t+=0.03;if(t>1){t=0;active=(active+1)%stages.length}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== VELOCITY CANVAS =====
+let velBalls=[],velRunning=true;
+function initVelocity(){
+  const cv=document.getElementById('velocity-canvas');
+  if(!cv)return;
+  cv.width=cv.parentElement.offsetWidth||500;cv.height=280;
+  velBalls=[];velRunning=true;
+}
+function resetVelocity(){velBalls=[];velRunning=true}
+(function(){
+  const cv=document.getElementById('velocity-canvas');
+  if(!cv)return;
+  cv.width=cv.parentElement.offsetWidth||500;cv.height=280;
+  const ctx=cv.getContext('2d');
+  let t=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,cv.width,cv.height);
+    const sp=parseFloat(document.getElementById('vel-speed')?.value||3);
+    const ang=parseFloat(document.getElementById('vel-angle')?.value||45)*Math.PI/180;
+    const vx=sp*Math.cos(ang),vy=-sp*Math.sin(ang);
+    document.getElementById('vel-vx').textContent=vx.toFixed(2);
+    document.getElementById('vel-vy').textContent=(-vy).toFixed(2);
+    document.getElementById('vel-speed-out').textContent=sp.toFixed(1);
+    // Draw ball
+    const bx=(cv.width/2+Math.cos(ang)*100+Math.cos(t*0.8)*30);
+    const by=cv.height/2;
+    // Draw velocity vector
+    ctx.strokeStyle='#818cf8';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+vx*20,by+vy*20);ctx.stroke();
+    // Arrowhead
+    const vlen=Math.sqrt(vx*vx+vy*vy);
+    const nx=vx/vlen,ny=vy/vlen;
+    const ex=bx+vx*20,ey=by+vy*20;
+    ctx.fillStyle='#818cf8';
+    ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-nx*10-ny*5,ey-ny*10+nx*5);ctx.lineTo(ex-nx*10+ny*5,ey-ny*10-nx*5);ctx.closePath();ctx.fill();
+    // Draw ball
+    ctx.fillStyle='#f472b6';
+    ctx.beginPath();ctx.arc(bx,by,12,0,Math.PI*2);ctx.fill();
+    // Label
+    ctx.fillStyle='rgba(255,255,255,0.7)';ctx.font='13px Inter,sans-serif';ctx.textAlign='left';
+    ctx.fillText('v⃗ = ('+vx.toFixed(1)+', '+(-vy).toFixed(1)+')',bx+18,by-8);
+    // Draw X/Y decomposition lines
+    ctx.strokeStyle='rgba(236,72,153,0.4)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+vx*20,by);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(bx+vx*20,by);ctx.lineTo(bx+vx*20,by+vy*20);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(129,140,248,0.7)';ctx.font='11px Inter';
+    ctx.fillText('Vx='+vx.toFixed(1),bx+vx*10,by+12);
+    ctx.fillText('Vy='+(-vy).toFixed(1),bx+vx*20+6,by+vy*10);
+    t+=0.05;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== ACCELERATION / PROJECTILE CANVAS =====
+let projectiles=[];
+function launchProjectile(){
+  const cv=document.getElementById('accel-canvas');
+  if(!cv)return;
+  const pw=parseFloat(document.getElementById('launch-power')?.value||6);
+  const angle=45*Math.PI/180;
+  projectiles.push({x:30,y:cv.height-30,vx:pw*18*Math.cos(angle),vy:-pw*18*Math.sin(angle),t:0,trail:[]});
+}
+function clearProjectile(){projectiles=[]}
+(function(){
+  const cv=document.getElementById('accel-canvas');
+  if(!cv)return;
+  cv.width=cv.parentElement.offsetWidth||500;cv.height=300;
+  const ctx=cv.getContext('2d');
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,cv.width,cv.height);
+    // Grid
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+    for(let x=0;x<cv.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke()}
+    for(let y=0;y<cv.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.stroke()}
+    // Ground
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,cv.height-30);ctx.lineTo(cv.width,cv.height-30);ctx.stroke();
+    const g=parseFloat(document.getElementById('gravity-val')?.value||9.81);
+    const dt=0.016;
+    // Demo ball always visible
+    const demoT=(frame*0.025)%4;
+    const pw=parseFloat(document.getElementById('launch-power')?.value||6);
+    const a=45*Math.PI/180;
+    const dvx=pw*18*Math.cos(a),dvy=-pw*18*Math.sin(a);
+    const dx=30+dvx*demoT,dy=(cv.height-30)+dvy*demoT+0.5*g*12*demoT*demoT;
+    if(dy<cv.height-30){
+      ctx.fillStyle='#818cf8';ctx.beginPath();ctx.arc(dx,dy,10,0,Math.PI*2);ctx.fill();
+      document.getElementById('proj-height').textContent=((cv.height-30-dy)/20).toFixed(1);
+      document.getElementById('proj-dist').textContent=((dx-30)/20).toFixed(1);
+      document.getElementById('proj-time').textContent=demoT.toFixed(2);
+      // Velocity vector
+      const curVy=dvy+g*12*demoT;
+      const scale=0.3;
+      ctx.strokeStyle='#f472b6';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(dx,dy);ctx.lineTo(dx+dvx*scale,dy+curVy*scale);ctx.stroke();
+    }
+    // User projectiles
+    projectiles=projectiles.filter(p=>{
+      p.t+=dt;
+      p.vy+=g*12*dt;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      p.trail.push({x:p.x,y:p.y});
+      if(p.trail.length>40)p.trail.shift();
+      // Draw trail
+      ctx.strokeStyle='rgba(52,211,153,0.5)';ctx.lineWidth=2;
+      ctx.beginPath();
+      p.trail.forEach((pt,i)=>{i===0?ctx.moveTo(pt.x,pt.y):ctx.lineTo(pt.x,pt.y)});
+      ctx.stroke();
+      // Draw ball
+      ctx.fillStyle='#34d399';ctx.beginPath();ctx.arc(p.x,p.y,8,0,Math.PI*2);ctx.fill();
+      return p.y<cv.height-22 && p.x<cv.width+10;
+    });
+    frame++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== COLLISION CANVAS =====
+let collBalls=[];
+function resetCollision(){
+  const cv=document.getElementById('collision-canvas');
+  if(!cv)return;
+  const sp=parseFloat(document.getElementById('coll-speed')?.value||3);
+  collBalls=[
+    {x:60,y:cv.height/2,r:20,vx:sp*50,vy:0,color:'#818cf8',mass:1},
+    {x:cv.width-60,y:cv.height/2,r:26,vx:-sp*30,vy:0,color:'#f472b6',mass:2}
+  ];
+}
+(function(){
+  const cv=document.getElementById('collision-canvas');
+  if(!cv)return;
+  cv.width=cv.parentElement.offsetWidth||500;cv.height=300;
+  const ctx=cv.getContext('2d');
+  resetCollision();
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,cv.width,cv.height);
+    const el=parseFloat(document.getElementById('coll-elasticity')?.value||0.8);
+    const dt=0.016;
+    // Update positions
+    collBalls.forEach(b=>{
+      b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx)*el}
+      if(b.x+b.r>cv.width){b.x=cv.width-b.r;b.vx=-Math.abs(b.vx)*el}
+      if(b.y-b.r<0){b.y=b.r;b.vy=Math.abs(b.vy)*el}
+      if(b.y+b.r>cv.height){b.y=cv.height-b.r;b.vy=-Math.abs(b.vy)*el}
+    });
+    // Ball-ball collision
+    if(collBalls.length>=2){
+      const a=collBalls[0],b=collBalls[1];
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<a.r+b.r){
+        const nx=dx/dist,ny=dy/dist;
+        const overlap=(a.r+b.r-dist)/2;
+        a.x-=nx*overlap;b.x+=nx*overlap;
+        const dvx=a.vx-b.vx,dvy=a.vy-b.vy;
+        const dot=dvx*nx+dvy*ny;
+        if(dot>0){
+          const factor=2*dot/(a.mass+b.mass)*el;
+          a.vx-=factor*b.mass*nx;a.vy-=factor*b.mass*ny;
+          b.vx+=factor*a.mass*nx;b.vy+=factor*a.mass*ny;
+        }
+      }
+    }
+    // Draw balls with velocity vectors
+    collBalls.forEach(b=>{
+      ctx.fillStyle=b.color+'33';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.stroke();
+      const vm=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+      if(vm>1){
+        ctx.strokeStyle=b.color;ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.vx*0.05,b.y+b.vy*0.05);ctx.stroke();
+      }
+      ctx.fillStyle='#fff';ctx.font='12px Inter';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('m='+b.mass,b.x,b.y);
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+  setTimeout(resetCollision,1000);
+})();
+
+// ===== MOMENTUM / NEWTON'S CRADLE =====
+let cradleBalls=[],cradleAnims=[];
+function resetCradle(){
+  cradleBalls=[0,0,0,0,0].map((_,i)=>({angle:0,omega:0}));
+  cradleAnims=[];
+}
+function releaseCradle(){
+  resetCradle();
+  const n=parseInt(document.getElementById('cradle-balls')?.value||1);
+  for(let i=0;i<n;i++)cradleBalls[i].angle=-Math.PI/4;
+}
+(function(){
+  const cv=document.getElementById('momentum-canvas');
+  if(!cv)return;
+  cv.width=cv.parentElement.offsetWidth||500;cv.height=280;
+  const ctx=cv.getContext('2d');
+  resetCradle();
+  const n=5,r=16,L=90,g=9.81;
+  const spacing=r*2+4;
+  const cx=cv.width/2-((n-1)/2)*spacing;
+  const pivotY=40;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,cv.width,cv.height);
+    // Support bar
+    ctx.fillStyle='rgba(255,255,255,0.2)';
+    ctx.fillRect(cx-20,pivotY-4,(n-1)*spacing+r*2+40,8);
+    const dt=0.016;
+    cradleBalls.forEach((b,i)=>{
+      const alpha=-g/L*Math.sin(b.angle)*0.6;
+      b.omega+=alpha*dt;
+      b.omega*=0.999;
+      b.angle+=b.omega*dt;
+    });
+    // Simple collision approximation
+    for(let i=0;i<n-1;i++){
+      const a=cradleBalls[i],b_=cradleBalls[i+1];
+      if(Math.abs(a.angle)<0.02&&Math.abs(a.omega)>0.1){
+        b_.omega=a.omega;a.omega=0;
+      }
+    }
+    cradleBalls.forEach((b,i)=>{
+      const px=cx+i*spacing+r;
+      const bx=px+Math.sin(b.angle)*L;
+      const by=pivotY+Math.cos(b.angle)*L;
+      ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(px,pivotY);ctx.lineTo(bx,by);ctx.stroke();
+      const color=i<2?'#818cf8':i<3?'#a855f7':'#f472b6';
+      ctx.fillStyle=color+'88';ctx.strokeStyle=color;ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    });
+    // Stats
+    let totalMom=cradleBalls.reduce((s,b)=>s+Math.abs(b.omega),0);
+    document.getElementById('mom-before').textContent=totalMom.toFixed(2);
+    document.getElementById('mom-after').textContent=totalMom.toFixed(2);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===========================================================
+//  IMPROVED ANIMATIONS + MINI-GAME  (Sections 6–11)
+// ===========================================================
+function _fit(cv,h){ if(!cv) return; cv.width=cv.parentElement.offsetWidth||500; cv.height=h; }
+
+// ===== 6A. PHYSICS HEARTBEAT =====
+(function(){
+  const cv=document.getElementById('heartbeat-canvas'); if(!cv)return;
+  _fit(cv,240); const ctx=cv.getContext('2d'); let t=0;
+  function draw(){
+    const w=cv.width,h=cv.height;
+    ctx.clearRect(0,0,w,h); ctx.fillStyle='#0f0c29'; ctx.fillRect(0,0,w,h);
+    // physics ticks (top track)
+    const py=70, step=70, n=Math.floor((w-50)/step);
+    ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(25,py);ctx.lineTo(w-25,py);ctx.stroke();
+    const active=Math.floor(t/55)%n;
+    for(let i=0;i<=n;i++){const x=25+i*step;const on=i===active;
+      ctx.strokeStyle=on?'#a78bfa':'rgba(167,139,250,.4)';ctx.lineWidth=on?4:2;
+      ctx.beginPath();ctx.moveTo(x,py-16);ctx.lineTo(x,py+16);ctx.stroke();
+      if(on){ctx.fillStyle='#a78bfa';ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText('beat',x,py-24);}
+    }
+    ctx.fillStyle='#a78bfa';ctx.font='12px Inter';ctx.textAlign='left';
+    ctx.fillText('💓 Physics beat — fixed 50/sec (moves objects)',25,30);
+    // render frames (bottom track, faster + jittery)
+    const ry=160, rstep=46, rn=Math.floor((w-50)/rstep);
+    ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(25,ry);ctx.lineTo(w-25,ry);ctx.stroke();
+    const ract=Math.floor(t/34)%rn;
+    for(let i=0;i<=rn;i++){const x=25+i*rstep;const on=i===ract;
+      ctx.strokeStyle=on?'#34d399':'rgba(52,211,153,.4)';ctx.lineWidth=on?4:2;
+      ctx.beginPath();ctx.moveTo(x,ry-12);ctx.lineTo(x,ry+12);ctx.stroke();
+    }
+    ctx.fillStyle='#34d399';ctx.font='12px Inter';ctx.fillText('🖼️ Render frame — variable ~60/sec (just draws)',25,ry+34);
+    // a ball that hops one physics step at a time
+    const bx=25+active*step;
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(bx,py-40,12,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='11px Inter';ctx.textAlign='center';
+    ctx.fillText('ball only moves on a beat',w/2,h-12);
+    t++; requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 6B. TUNNELING DEMO =====
+let tunnelMode='discrete', tunnelBall=null;
+function toggleTunnelMode(){
+  tunnelMode = tunnelMode==='discrete' ? 'continuous':'discrete';
+  document.getElementById('tunnel-mode').textContent =
+    tunnelMode==='discrete' ? 'Mode: Discrete (cheap)' : 'Mode: Continuous (safe)';
+}
+function fireTunnel(){
+  const cv=document.getElementById('tunnel-canvas'); if(!cv)return;
+  const sp=parseFloat(document.getElementById('tunnel-speed').value);
+  tunnelBall={x:30,y:cv.height/2,prev:30,vx:sp,r:11,passed:false,hit:false,result:''};
+}
+(function(){
+  const cv=document.getElementById('tunnel-canvas'); if(!cv)return;
+  _fit(cv,260); const ctx=cv.getContext('2d');
+  const wallW=8;
+  function draw(){
+    const w=cv.width,h=cv.height, wallX=w*0.62;
+    ctx.clearRect(0,0,w,h); ctx.fillStyle='#0f0c29'; ctx.fillRect(0,0,w,h);
+    // wall
+    ctx.fillStyle='#64748b'; ctx.fillRect(wallX-wallW/2,40,wallW,h-80);
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='12px Inter';ctx.textAlign='center';
+    ctx.fillText('thin wall',wallX,30);
+    // cannon
+    ctx.fillStyle='#475569';ctx.fillRect(8,h/2-14,26,28);
+    if(tunnelBall){
+      const b=tunnelBall; b.prev=b.x; b.x+=b.vx;
+      // collision logic
+      if(!b.hit && !b.passed){
+        if(tunnelMode==='continuous'){
+          // did the swept path cross the wall?
+          if(b.prev+b.r < wallX-wallW/2 && b.x+b.r >= wallX-wallW/2){
+            b.x=wallX-wallW/2-b.r; b.vx=0; b.hit=true; b.result='STOPPED ✅ (path checked)';
+          }
+        } else {
+          // discrete: only stop if currently overlapping
+          if(b.x+b.r>=wallX-wallW/2 && b.x-b.r<=wallX+wallW/2){
+            b.x=wallX-wallW/2-b.r; b.vx=0; b.hit=true; b.result='STOPPED ✅';
+          }
+          if(b.prev-b.r>wallX+wallW/2 || (b.x-b.r>wallX+wallW/2 && !b.hit)){
+            b.passed=true; b.result='TUNNELED THROUGH ❌';
+          }
+        }
+      }
+      // trail
+      ctx.strokeStyle='rgba(244,114,182,.35)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(b.prev,b.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.fillStyle=b.hit?'#34d399':(b.passed?'#ef4444':'#f472b6');
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+      // readout
+      ctx.fillStyle='#e2e8f0';ctx.font='600 15px Inter';ctx.textAlign='center';
+      if(b.result) ctx.fillText(b.result, w/2, h-24);
+      if(b.x-b.r>w+20) tunnelBall=null;
+    } else {
+      ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='14px Inter';ctx.textAlign='center';
+      ctx.fillText('Press “Fire Ball”. Try high speed in each mode.', w/2, h/2-40);
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 7A. EXPLOSION (improved) =====
+let expParticles=[];
+function triggerExplosion(){
+  const cv=document.getElementById('explosion-canvas'); if(!cv)return;
+  const n=parseInt(document.getElementById('exp-intensity').value);
+  const cx=cv.width/2,cy=cv.height/2;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=Math.random()*9+2;
+    expParticles.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,
+      life:1,maxLife:.6+Math.random()*.9,r:Math.random()*5+2,
+      color:`hsl(${Math.random()*45+8},100%,${55+Math.random()*25}%)`,
+      type:Math.random()>.55?'spark':'debris'});
+  }
+}
+(function(){
+  const cv=document.getElementById('explosion-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d');
+  function draw(){
+    ctx.fillStyle='rgba(15,12,41,.3)';ctx.fillRect(0,0,cv.width,cv.height);
+    const g=parseFloat(document.getElementById('exp-gravity').value), dt=.016;
+    expParticles=expParticles.filter(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=g*dt*3;p.vx*=.99;p.life-=dt/p.maxLife;
+      if(p.life<=0)return false;
+      ctx.save();ctx.globalAlpha=Math.max(0,p.life);
+      if(p.type==='spark'){ctx.strokeStyle=p.color;ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*2,p.y-p.vy*2);ctx.stroke();}
+      else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life+1,0,7);ctx.fill();}
+      ctx.restore();
+      return p.y<cv.height+30 && p.life>0;
+    });
+    if(expParticles.length===0){ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='14px Inter';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('Press “💥 Explode”',cv.width/2,cv.height/2);}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 7B. RAGDOLL (Verlet) =====
+let rdPts=[],rdSticks=[],rdDrag=-1;
+function _ragInit(cv){
+  const cx=cv.width/2, ty=60;
+  // points: head,neck,hip,Lhand,Rhand,Lfoot,Rfoot,Lknee?... keep simple
+  rdPts=[
+    {x:cx,y:ty},      //0 head
+    {x:cx,y:ty+30},   //1 neck
+    {x:cx,y:ty+90},   //2 hip
+    {x:cx-35,y:ty+55},//3 L hand
+    {x:cx+35,y:ty+55},//4 R hand
+    {x:cx-22,y:ty+150},//5 L foot
+    {x:cx+22,y:ty+150} //6 R foot
+  ].map(p=>({x:p.x,y:p.y,px:p.x,py:p.y}));
+  rdSticks=[[0,1,30],[1,2,60],[1,3,45],[1,4,45],[2,5,62],[2,6,62]];
+}
+function resetRagdoll(){const cv=document.getElementById('ragdoll-canvas');if(cv)_ragInit(cv);}
+function kickRagdoll(){ if(rdPts.length){ rdPts.forEach(p=>{p.px=p.x+ (6+Math.random()*4); p.py=p.y-(2+Math.random()*4);}); } }
+(function(){
+  const cv=document.getElementById('ragdoll-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); _ragInit(cv);
+  const get=e=>{const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};};
+  function down(e){const m=get(e);rdPts.forEach((p,i)=>{if(Math.hypot(p.x-m.x,p.y-m.y)<22)rdDrag=i;});}
+  function move(e){if(rdDrag<0)return;e.preventDefault();const m=get(e);rdPts[rdDrag].x=m.x;rdPts[rdDrag].y=m.y;}
+  function up(){rdDrag=-1;}
+  cv.addEventListener('mousedown',down);cv.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+  cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',up);
+  function draw(){
+    const w=cv.width,h=cv.height,g=.5,fl=h-24;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,fl);ctx.lineTo(w,fl);ctx.stroke();
+    rdPts.forEach((p,i)=>{
+      if(i===rdDrag)return;
+      const vx=(p.x-p.px)*.99, vy=(p.y-p.py)*.99;
+      p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+g;
+      if(p.y>fl){p.y=fl;p.py=p.y+vy*.4;} if(p.x<8){p.x=8;}if(p.x>w-8){p.x=w-8;}
+    });
+    for(let k=0;k<14;k++) rdSticks.forEach(([a,b,len])=>{
+      const A=rdPts[a],B=rdPts[b];const dx=B.x-A.x,dy=B.y-A.y;const d=Math.hypot(dx,dy)||.01;
+      const diff=(len-d)/d/2;const ox=dx*diff,oy=dy*diff;
+      if(a!==rdDrag){A.x-=ox;A.y-=oy;} if(b!==rdDrag){B.x+=ox;B.y+=oy;}
+    });
+    ctx.strokeStyle='#c084fc';ctx.lineWidth=6;ctx.lineCap='round';
+    rdSticks.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(rdPts[a].x,rdPts[a].y);ctx.lineTo(rdPts[b].x,rdPts[b].y);ctx.stroke();});
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(rdPts[0].x,rdPts[0].y,14,0,7);ctx.fill();
+    rdPts.forEach((p,i)=>{if(i>0){ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill();}});
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 7C. CLOTH FLAG (Verlet grid) =====
+let clPts=[],clStk=[],clDrag=-1;
+function _clothInit(cv){
+  const cols=14,rows=9,sp=Math.min((cv.width-80)/cols,22),x0=40,y0=30;
+  clPts=[];clStk=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const px=x0+x*sp,py=y0+y*sp;
+    clPts.push({x:px,y:py,px:px,py:py,pin:x===0,col:x,row:y});
+  }
+  const idx=(x,y)=>y*cols+x;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    if(x<cols-1)clStk.push([idx(x,y),idx(x+1,y),sp]);
+    if(y<rows-1)clStk.push([idx(x,y),idx(x,y+1),sp]);
+  }
+}
+function resetCloth(){const cv=document.getElementById('cloth-canvas');if(cv)_clothInit(cv);}
+(function(){
+  const cv=document.getElementById('cloth-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); _clothInit(cv);
+  const get=e=>{const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};};
+  cv.addEventListener('mousedown',e=>{const m=get(e);clPts.forEach((p,i)=>{if(!p.pin&&Math.hypot(p.x-m.x,p.y-m.y)<14)clDrag=i;});});
+  cv.addEventListener('mousemove',e=>{if(clDrag<0)return;const m=get(e);clPts[clDrag].x=m.x;clPts[clDrag].y=m.y;});
+  window.addEventListener('mouseup',()=>clDrag=-1);
+  let t=0;
+  function draw(){
+    const w=cv.width,h=cv.height,g=.45;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    const wind=parseFloat(document.getElementById('cloth-wind').value)/100;
+    t+=0.05;
+    clPts.forEach((p,i)=>{
+      if(p.pin||i===clDrag)return;
+      const vx=(p.x-p.px)*.99,vy=(p.y-p.py)*.99;p.px=p.x;p.py=p.y;
+      p.x+=vx + wind*(1.2+Math.sin(t+p.row*.5)); p.y+=vy+g;
+    });
+    for(let k=0;k<6;k++)clStk.forEach(([a,b,len])=>{
+      const A=clPts[a],B=clPts[b];const dx=B.x-A.x,dy=B.y-A.y;const d=Math.hypot(dx,dy)||.01;
+      const diff=(len-d)/d/2,ox=dx*diff,oy=dy*diff;
+      if(!A.pin&&a!==clDrag){A.x-=ox;A.y-=oy;}if(!B.pin&&b!==clDrag){B.x+=ox;B.y+=oy;}
+    });
+    // draw as gradient mesh
+    ctx.lineWidth=1.4;
+    clStk.forEach(([a,b])=>{const A=clPts[a],B=clPts[b];
+      const hue=200+A.col*8;ctx.strokeStyle=`hsl(${hue},80%,65%)`;
+      ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+    // pole
+    ctx.strokeStyle='#94a3b8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(40,20);ctx.lineTo(40,h-20);ctx.stroke();
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 8A. BOUNCE w/ max-height markers =====
+let bounceBalls=[];
+function resetBalls(){
+  const cv=document.getElementById('bounce-canvas'); if(!cv)return;
+  const xs=[cv.width*0.16,cv.width*0.38,cv.width*0.61,cv.width*0.84];
+  bounceBalls=[
+    {x:xs[0],y:60,vy:0,r:16,e:0.0,color:'#6b7280',label:'Clay 0.0',peak:60},
+    {x:xs[1],y:60,vy:0,r:16,e:0.5,color:'#ca8a04',label:'Metal 0.5',peak:60},
+    {x:xs[2],y:60,vy:0,r:16,e:0.8,color:'#dc2626',label:'Rubber 0.8',peak:60},
+    {x:xs[3],y:60,vy:0,r:16,e:0.95,color:'#818cf8',label:'Super 0.95',peak:60}
+  ];
+}
+function launchBalls(){resetBalls();}
+(function(){
+  const cv=document.getElementById('bounce-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); resetBalls(); const g=.5;
+  function draw(){
+    const w=cv.width,h=cv.height,fl=h-24;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,fl);ctx.lineTo(w,fl);ctx.stroke();
+    bounceBalls.forEach(b=>{
+      b.vy+=g;b.y+=b.vy;
+      if(b.y+b.r>=fl){b.y=fl-b.r;b.vy=-b.vy*b.e; if(Math.abs(b.vy)<.6)b.vy=0;}
+      if(b.vy<0) b.peak=Math.min(b.peak,b.y); // track highest point reached
+      // max height marker
+      ctx.strokeStyle=b.color+'77';ctx.setLineDash([5,4]);ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(b.x-26,b.peak);ctx.lineTo(b.x+26,b.peak);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=b.color+'33';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+      ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.stroke();
+      ctx.fillStyle=b.color;ctx.font='11px Inter';ctx.textAlign='center';ctx.fillText(b.label,b.x,fl+16);
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 8B. FRICTION RAMP =====
+let frBlocks=[],frReleased=false;
+function _frInit(){
+  frReleased=false;
+  frBlocks=[
+    {name:'Ice',  mu:0.04,color:'#38bdf8',d:0,v:0,lane:0},
+    {name:'Metal',mu:0.35,color:'#fbbf24',d:0,v:0,lane:1},
+    {name:'Rubber',mu:0.85,color:'#f87171',d:0,v:0,lane:2}
+  ];
+}
+function releaseBlocks(){frReleased=true;}
+function resetBlocks(){_frInit();}
+(function(){
+  const cv=document.getElementById('friction-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); _frInit();
+  function draw(){
+    const w=cv.width,h=cv.height;
+    const ang=parseFloat(document.getElementById('ramp-angle').value)*Math.PI/180;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    const baseX=40,baseY=h-30, rampLen=w-90;
+    const ex=baseX+Math.cos(ang)*rampLen, ey=baseY-Math.sin(ang)*rampLen;
+    // ramp
+    ctx.strokeStyle='#475569';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(baseX,baseY);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.font='12px Inter';ctx.textAlign='left';
+    ctx.fillText('tilt = '+Math.round(ang*180/Math.PI)+'°', ex-90, ey-14);
+    const g=9.8, dt=0.016, scale=11, maxD=rampLen-46;
+    // unit vector pointing DOWN the ramp (from top toward base) and the surface normal
+    const downX=-Math.cos(ang), downY=Math.sin(ang);
+    const nX=-Math.sin(ang), nY=-Math.cos(ang); // points up-left, off the surface
+    frBlocks.forEach(b=>{
+      if(frReleased){
+        // a = g(sinθ − μ cosθ) ; if friction wins, static friction holds it still
+        let a=g*(Math.sin(ang)-b.mu*Math.cos(ang));
+        if(a<0) a=0;
+        b.v+=a*dt; b.d+=b.v*dt*scale;
+        if(b.d>maxD){b.d=maxD;b.v=0;}
+      }
+      const lane=(b.lane-1)*30; // spread the three blocks apart along the ramp start
+      const along=b.d+lane;
+      const px=ex + downX*along + nX*16;
+      const py=ey + downY*along + nY*16;
+      ctx.save();ctx.translate(px,py);ctx.rotate(-ang);
+      ctx.fillStyle=b.color;ctx.fillRect(-13,-13,26,26);
+      ctx.fillStyle='#0b1020';ctx.font='700 9px Inter';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(b.name==='Rubber'?'Rub':b.name.slice(0,3),0,0);
+      ctx.restore();
+    });
+    // legend
+    let lx=14;ctx.font='12px Inter';ctx.textBaseline='alphabetic';
+    frBlocks.forEach(b=>{ctx.fillStyle=b.color;ctx.fillRect(lx,18,12,12);
+      ctx.fillStyle='#cbd5e1';ctx.textAlign='left';ctx.fillText(b.name+' (μ='+b.mu+')',lx+16,28);lx+=130;});
+    if(!frReleased){ctx.fillStyle='rgba(255,255,255,.3)';ctx.textAlign='center';ctx.fillText('Press “Release Blocks”',w/2,h-8);}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 9A. HINGE DOOR =====
+let doorA=0.0, doorW=0.0;     // angle (rad), angular velocity
+function pushDoor(){ doorW += 4.2; }
+function resetHinge(){ doorA=0; doorW=0; }
+(function(){
+  const cv=document.getElementById('hinge-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d');
+  const limit=Math.PI/2; // 90°
+  function draw(){
+    const w=cv.width,h=cv.height, hx=w*0.30, hy=h*0.5, len=Math.min(150,w*0.4);
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    const spring=parseFloat(document.getElementById('hinge-spring').value)/100;
+    const dt=0.016;
+    // spring torque pulls angle back to 0, plus damping
+    const torque = -spring*22*doorA - 1.2*doorW;
+    doorW += torque*dt; doorA += doorW*dt;
+    if(doorA>limit){doorA=limit;doorW*=-0.3;} if(doorA<-limit){doorA=-limit;doorW*=-0.3;}
+    doorW*=0.992;
+    // frame
+    ctx.fillStyle='#334155';ctx.fillRect(hx-10,hy-len-12,8,2*len+24);
+    // limit arcs
+    ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.arc(hx,hy,len,-0.0,limit);ctx.stroke();ctx.setLineDash([]);
+    // door
+    const ex=hx+Math.sin(doorA)*len, ey=hy-Math.cos(doorA)*0 + 0;
+    const dx=hx+Math.cos(-Math.PI/2+doorA)*len, dy=hy+Math.sin(-Math.PI/2+doorA)*len;
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(doorA);
+    const grad=ctx.createLinearGradient(0,-len,0,0);grad.addColorStop(0,'#a78bfa');grad.addColorStop(1,'#7c3aed');
+    ctx.fillStyle=grad;ctx.fillRect(-6,-len,14,len);
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(2,-len+18,4,0,7);ctx.fill(); // handle
+    ctx.restore();
+    // hinge pin
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(hx,hy,7,0,7);ctx.fill();
+    ctx.fillStyle='#cbd5e1';ctx.font='12px Inter';ctx.textAlign='center';
+    ctx.fillText('hinge (pivot)',hx,hy+24);
+    ctx.fillText('angle: '+Math.round(doorA*180/Math.PI)+'°  ·  limit ±90°',w/2,h-12);
+    ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillText('Push the door — spring closes it',w/2,24);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 9B. ROPE (Verlet, heavy end) =====
+let ropePts=[],ropeDrag=-1;
+function resetRope(){
+  const cv=document.getElementById('rope-canvas'); if(!cv)return;
+  const segs=parseInt(document.getElementById('rope-segs').value);
+  const topY=34, total=cv.height-90, sl=total/segs, ax=cv.width/2;
+  ropePts=Array.from({length:segs+1},(_,i)=>({x:ax+i*4,y:topY+i*sl,px:ax+i*4,py:topY+i*sl,fixed:i===0,sl}));
+}
+(function(){
+  const cv=document.getElementById('rope-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); resetRope();
+  const get=e=>{const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};};
+  cv.addEventListener('mousedown',e=>{const m=get(e);ropePts.forEach((p,i)=>{if(!p.fixed&&Math.hypot(p.x-m.x,p.y-m.y)<18)ropeDrag=i;});});
+  cv.addEventListener('mousemove',e=>{if(ropeDrag<0)return;const m=get(e);ropePts[ropeDrag].x=m.x;ropePts[ropeDrag].y=m.y;});
+  window.addEventListener('mouseup',()=>ropeDrag=-1);
+  cv.addEventListener('touchstart',e=>{const m=get(e);ropePts.forEach((p,i)=>{if(!p.fixed&&Math.hypot(p.x-m.x,p.y-m.y)<22)ropeDrag=i;});},{passive:true});
+  cv.addEventListener('touchmove',e=>{if(ropeDrag<0)return;e.preventDefault();const m=get(e);ropePts[ropeDrag].x=m.x;ropePts[ropeDrag].y=m.y;},{passive:false});
+  window.addEventListener('touchend',()=>ropeDrag=-1);
+  document.getElementById('rope-segs')?.addEventListener('input',resetRope);
+  function draw(){
+    const w=cv.width,h=cv.height;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f172a';ctx.fillRect(0,0,w,h);
+    const gv=parseFloat(document.getElementById('rope-gravity').value)/30;
+    ropePts.forEach((p,i)=>{if(p.fixed||i===ropeDrag)return;
+      const vx=(p.x-p.px)*.99,vy=(p.y-p.py)*.99;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+gv;});
+    const sl=ropePts[0].sl;
+    for(let k=0;k<14;k++)for(let i=0;i<ropePts.length-1;i++){
+      const a=ropePts[i],b=ropePts[i+1];const dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||.01;
+      const diff=(d-sl)/d/2;
+      if(!a.fixed&&i!==ropeDrag){a.x+=dx*diff;a.y+=dy*diff;}
+      if(!b.fixed&&(i+1)!==ropeDrag){b.x-=dx*diff;b.y-=dy*diff;}
+    }
+    const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#818cf8');grad.addColorStop(1,'#f472b6');
+    ctx.strokeStyle=grad;ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ropePts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ropePts[0].x,ropePts[0].y,6,0,7);ctx.fill();
+    const last=ropePts[ropePts.length-1];
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(last.x,last.y,13,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.font='11px Inter';ctx.textAlign='center';
+    ctx.fillText('drag the pink ball',w/2,h-12);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===== 10. BROAD PHASE vs BRUTE FORCE =====
+let bpBalls=[],bpMode='grid';
+function toggleBroadphase(){bpMode=bpMode==='grid'?'brute':'grid';
+  document.getElementById('bp-mode').textContent= bpMode==='grid'?'Mode: Grid (smart)':'Mode: Brute force (slow)';}
+function _bpInit(cv){
+  const n=parseInt(document.getElementById('bp-count').value);
+  bpBalls=Array.from({length:n},()=>({x:Math.random()*cv.width,y:30+Math.random()*(cv.height-60),
+    vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4,r:6}));
+}
+(function(){
+  const cv=document.getElementById('broadphase-canvas'); if(!cv)return;
+  _fit(cv,300); const ctx=cv.getContext('2d'); _bpInit(cv);
+  document.getElementById('bp-count')?.addEventListener('input',()=>_bpInit(cv));
+  const cell=46;
+  function draw(){
+    const w=cv.width,h=cv.height;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#0f0c29';ctx.fillRect(0,0,w,h);
+    bpBalls.forEach(b=>{b.x+=b.vx;b.y+=b.vy;
+      if(b.x<b.r||b.x>w-b.r)b.vx*=-1;if(b.y<b.r||b.y>h-b.r)b.vy*=-1;});
+    let checks=0;
+    if(bpMode==='brute'){
+      for(let i=0;i<bpBalls.length;i++)for(let j=i+1;j<bpBalls.length;j++)checks++;
+    } else {
+      // draw grid
+      ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+      for(let x=0;x<w;x+=cell){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+      for(let y=0;y<h;y+=cell){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+      const map={};
+      bpBalls.forEach((b,i)=>{const k=Math.floor(b.x/cell)+','+Math.floor(b.y/cell);(map[k]=map[k]||[]).push(i);});
+      Object.values(map).forEach(arr=>{for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++)checks++;});
+    }
+    bpBalls.forEach(b=>{ctx.fillStyle='#818cf8';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();});
+    ctx.fillStyle= bpMode==='brute'?'#ef4444':'#34d399';
+    ctx.font='700 20px JetBrains Mono, monospace';ctx.textAlign='center';
+    ctx.fillText(checks+' checks / frame', w/2, 34);
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.font='12px Inter';
+    ctx.fillText(bpMode==='brute'?'every pair compared 😓':'only same-cell pairs compared 🚀', w/2, h-12);
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ===========================================================
+//  MINI-GAME: CANNON KNOCKDOWN
+// ===========================================================
+let G={running:false,ball:null,crates:[],aim:false,score:0,shots:0,sx:0,sy:0,mx:0,my:0,won:false};
+const GRAV=0.42, REST=0.45, FRIC=0.86;
+function _gameLayout(cv){
+  const w=cv.width,h=cv.height, groundY=h-26;
+  G.cannon={x:46,y:groundY-18};
+  G.groundY=groundY;
+  // platform on the right
+  const pX=w*0.6, pTop=groundY-150, pW=w*0.34;
+  G.plat={x:pX,y:pTop,w:pW};
+  G.crates=[];
+  const cs=30; const baseX=pX+pW*0.30;
+  // pyramid of crates on the platform
+  const layout=[[0,1,2],[0,1],[0]];
+  layout.forEach((row,r)=>{
+    row.forEach(c=>{
+      G.crates.push({x:baseX+c*(cs+4)+ (r* (cs/2)), y:pTop-cs-r*(cs+2), w:cs, h:cs, vx:0, vy:0, dead:false});
+    });
+  });
+}
+function startGame(){document.getElementById('game-msg').classList.add('hidden');G.running=true;resetGame();}
+function resetGame(){
+  const cv=document.getElementById('game-canvas'); if(!cv)return;
+  G.ball=null;G.score=0;G.shots=0;G.won=false;_gameLayout(cv);_gameHUD();
+  document.getElementById('game-msg').classList.toggle('hidden',G.running);
+}
+function _gameHUD(){
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('g-score',G.score);set('g-shots',G.shots);
+  set('g-crates',G.crates.filter(c=>!c.dead).length);
+  const p=G.ball?Math.round(Math.hypot(G.ball.vx,G.ball.vy)*8):(G.aim?Math.round(Math.hypot(G.sx-G.mx,G.sy-G.my)):0);
+  set('g-power',p);
+  set('g-vel',G.ball?Math.round(Math.hypot(G.ball.vx,G.ball.vy)*60):0);
+  set('g-grav','↓ '+GRAV.toFixed(2));
+}
+(function(){
+  const cv=document.getElementById('game-canvas'); if(!cv)return;
+  _fit(cv,360); _gameLayout(cv);
+  const ctx=cv.getContext('2d');
+  const pos=e=>{const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};};
+  function down(e){ if(!G.running||G.ball)return; const m=pos(e);
+    if(Math.hypot(m.x-G.cannon.x,m.y-G.cannon.y)<140){G.aim=true;G.sx=G.cannon.x;G.sy=G.cannon.y;G.mx=m.x;G.my=m.y;} }
+  function move(e){ if(!G.aim)return; e.preventDefault(); const m=pos(e);G.mx=m.x;G.my=m.y;_gameHUD(); }
+  function upE(e){ if(!G.aim)return; G.aim=false;
+    const dx=(G.sx-G.mx), dy=(G.sy-G.my); const pw=Math.min(Math.hypot(dx,dy),170)/170;
+    G.ball={x:G.cannon.x,y:G.cannon.y,vx:dx*0.16,vy:dy*0.16,r:12,scored:0};
+    G.shots++; _gameHUD(); }
+  cv.addEventListener('mousedown',down);cv.addEventListener('mousemove',move);window.addEventListener('mouseup',upE);
+  cv.addEventListener('touchstart',down,{passive:false});cv.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',upE);
+
+  function rectHitsBall(c,b){
+    const nx=Math.max(c.x,Math.min(b.x,c.x+c.w));
+    const ny=Math.max(c.y,Math.min(b.y,c.y+c.h));
+    const dx=b.x-nx,dy=b.y-ny; return (dx*dx+dy*dy)<b.r*b.r ? {nx,ny,dx,dy}:null;
+  }
+  function draw(){
+    const w=cv.width,h=cv.height;
+    // sky
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#1e293b');sky.addColorStop(1,'#0b1020');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    // ground
+    ctx.fillStyle='#1f2937';ctx.fillRect(0,G.groundY,w,h-G.groundY);
+    ctx.strokeStyle='#334155';ctx.beginPath();ctx.moveTo(0,G.groundY);ctx.lineTo(w,G.groundY);ctx.stroke();
+    // platform
+    ctx.fillStyle='#334155';ctx.fillRect(G.plat.x,G.plat.y,G.plat.w,G.groundY-G.plat.y);
+    ctx.fillStyle='#475569';ctx.fillRect(G.plat.x,G.plat.y,G.plat.w,8);
+    // cannon
+    ctx.save();ctx.translate(G.cannon.x,G.cannon.y);
+    let aimAng=-0.6; if(G.aim)aimAng=Math.atan2((G.sy-G.my),(G.sx-G.mx));
+    ctx.rotate(aimAng);ctx.fillStyle='#64748b';ctx.fillRect(0,-9,40,18);ctx.restore();
+    ctx.fillStyle='#475569';ctx.beginPath();ctx.arc(G.cannon.x,G.cannon.y,16,0,7);ctx.fill();
+    // aim preview
+    if(G.aim){
+      const dx=(G.sx-G.mx),dy=(G.sy-G.my);
+      let px=G.cannon.x,py=G.cannon.y,pvx=dx*0.16,pvy=dy*0.16;
+      ctx.fillStyle='rgba(255,255,255,.5)';
+      for(let i=0;i<26;i++){px+=pvx;py+=pvy;pvy+=GRAV;ctx.beginPath();ctx.arc(px,py,2.2,0,7);ctx.fill();}
+      ctx.strokeStyle='rgba(244,114,182,.7)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(G.cannon.x,G.cannon.y);ctx.lineTo(G.mx,G.my);ctx.stroke();
+    }
+    // crates physics
+    G.crates.forEach(c=>{
+      if(c.dead)return;
+      c.vy+=GRAV; c.x+=c.vx; c.y+=c.vy;
+      const onPlat = (c.x+c.w>G.plat.x && c.x<G.plat.x+G.plat.w);
+      const floor = onPlat ? G.plat.y : G.groundY;
+      if(c.y+c.h>floor){c.y=floor-c.h;c.vy*=-REST;c.vx*=FRIC; if(Math.abs(c.vy)<.6)c.vy=0;}
+      // fell off the world
+      if(c.y>h+60){c.dead=true;G.score+=100;_gameHUD();}
+    });
+    // crate-crate simple push (AABB)
+    for(let i=0;i<G.crates.length;i++)for(let j=i+1;j<G.crates.length;j++){
+      const a=G.crates[i],b=G.crates[j];if(a.dead||b.dead)continue;
+      if(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y){
+        const ox=Math.min(a.x+a.w-b.x,b.x+b.w-a.x);
+        if(a.x<b.x){a.x-=ox/2;b.x+=ox/2;}else{a.x+=ox/2;b.x-=ox/2;}
+        const t=a.vx;a.vx=b.vx*0.6;b.vx=t*0.6;
+      }
+    }
+    // draw crates
+    G.crates.forEach(c=>{if(c.dead)return;
+      ctx.fillStyle='#b45309';ctx.fillRect(c.x,c.y,c.w,c.h);
+      ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.strokeRect(c.x,c.y,c.w,c.h);
+      ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+c.w,c.y+c.h);ctx.moveTo(c.x+c.w,c.y);ctx.lineTo(c.x,c.y+c.h);ctx.stroke();
+    });
+    // ball
+    if(G.ball){
+      const b=G.ball; b.vy+=GRAV; b.x+=b.vx; b.y+=b.vy;
+      // ground/platform bounce
+      const onPlat=(b.x>G.plat.x&&b.x<G.plat.x+G.plat.w);
+      const floor=onPlat?G.plat.y:G.groundY;
+      if(b.y+b.r>floor){b.y=floor-b.r;b.vy*=-REST;b.vx*=FRIC;}
+      if(b.x<b.r){b.x=b.r;b.vx*=-REST;}
+      if(b.x>w-b.r){b.x=w-b.r;b.vx*=-REST;}
+      // hit crates: transfer momentum
+      G.crates.forEach(c=>{if(c.dead)return;const hit=rectHitsBall(c,b);if(hit){
+        const sp=Math.hypot(b.vx,b.vy);
+        c.vx+=b.vx*0.6 + (b.x<c.x+c.w/2? -1:1)*0.4; c.vy+=b.vy*0.4-1;
+        // push ball out
+        const d=Math.hypot(hit.dx,hit.dy)||.01;b.x+=hit.dx/d* (b.r-d); 
+        b.vx*=0.55;b.vy*=0.55;
+      }});
+      ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+      ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(b.x,b.y,b.r-3,0,7);ctx.fill();
+      // velocity arrow
+      ctx.strokeStyle='#34d399';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.vx*3,b.y+b.vy*3);ctx.stroke();
+      _gameHUD();
+      // ball gone
+      if(b.y>h+80||(Math.abs(b.vx)<.3&&Math.abs(b.vy)<.3&&b.y+b.r>=floor-1)){
+        G.ball=null;
+        if(!G.crates.some(c=>!c.dead)&&!G.won){G.won=true;_gameWin();}
+      }
+    }
+    // win check (also if a shot cleared them mid-air)
+    if(G.running && !G.won && !G.crates.some(c=>!c.dead)){G.won=true;_gameWin();}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+function _gameWin(){
+  const m=document.getElementById('game-msg'); if(!m)return;
+  m.innerHTML='<h3>🏆 You cleared the crates!</h3><p>Score '+G.score+' in '+G.shots+' shots. Every crate you knocked off used gravity, collision, momentum, restitution and friction.</p><button onclick="resetGame()">↺ Play Again</button>';
+  m.classList.remove('hidden');
+}
+</script>
+</body>
+</html>

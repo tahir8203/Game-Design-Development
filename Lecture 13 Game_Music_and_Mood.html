@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Game Audio: Music Basics, Mood & Making Your Own Digital Music</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#fbf7ff; --panel:#ffffff; --card:#ffffff; --ink:#221a33;
+    --muted:#665b7a; --accent:#7c3aed; --accent2:#0ea5a4;
+    --analogy:#f59e0b; --def:#7c3aed; --example:#0ea5a4; --real:#e11d8f; --anim:#2563eb;
+    --code-bg:#f6f3fb; --code-ink:#312a40; --line:#e6def5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;font-size:17px;line-height:1.65}
+  h1,h2,h3{font-family:'Poppins',sans-serif;line-height:1.2}
+  code,pre{font-family:'JetBrains Mono',Consolas,monospace}
+
+  .layout{display:flex;min-height:100vh}
+  .sidebar{position:sticky;top:0;align-self:flex-start;width:270px;height:100vh;overflow:auto;
+           background:var(--panel);padding:24px 18px;border-right:1px solid var(--line)}
+  .sidebar h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .nav a{display:block;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:10px;
+         margin:4px 0;font-size:15px;transition:.2s}
+  .nav a:hover{background:var(--bg)}
+  .nav a.active{background:var(--accent);color:#fff;font-weight:600}
+  .content{flex:1;max-width:980px;margin:0 auto;padding:32px 40px 120px}
+
+  .hero{background:linear-gradient(135deg,var(--accent),var(--anim));border-radius:20px;
+        padding:34px;margin-bottom:28px;color:#fff}
+  .hero .eyebrow{opacity:.92;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+  .hero h1{margin:8px 0 6px;font-size:33px}
+  .hero p{margin:0;opacity:.96}
+
+  .objectives{background:var(--panel);border-left:5px solid var(--accent2);
+              border-radius:14px;padding:20px 24px;margin-bottom:32px;box-shadow:0 6px 18px rgba(124,58,237,.06)}
+  .objectives h3{margin:0 0 10px}
+  .objectives ul{margin:0;padding-left:20px}
+  .objectives li{margin:6px 0}
+
+  section{scroll-margin-top:20px;margin:52px 0}
+  section > h2{font-size:26px;border-bottom:2px solid var(--line);padding-bottom:10px}
+
+  .block{background:var(--card);border-radius:14px;padding:18px 20px;margin:16px 0;border-left:5px solid var(--line);box-shadow:0 4px 14px rgba(34,26,51,.04)}
+  .block .tag{font-weight:700;font-family:'Poppins';display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px}
+  .b-analogy{border-left-color:var(--analogy)} .b-analogy .tag{color:var(--analogy)}
+  .b-def{border-left-color:var(--def)}        .b-def .tag{color:var(--def)}
+  .b-example{border-left-color:var(--example)}.b-example .tag{color:var(--example)}
+  .b-real{border-left-color:var(--real)}      .b-real .tag{color:var(--real)}
+  .b-anim{border-left-color:var(--anim)}      .b-anim .tag{color:var(--anim)}
+  .block p{margin:8px 0}
+
+  .steps{counter-reset:s;list-style:none;padding-left:0;margin:10px 0}
+  .steps li{counter-increment:s;position:relative;padding:8px 8px 8px 42px;margin:8px 0;background:var(--bg);border-radius:10px}
+  .steps li::before{content:counter(s);position:absolute;left:10px;top:8px;width:24px;height:24px;
+        background:var(--example);color:#fff;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+
+  table.explain{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+  table.explain th,table.explain td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  table.explain th{background:var(--bg)}
+  table.explain td:first-child{width:140px;font-weight:600;color:var(--accent)}
+
+  .stage{background:#f4f0fc;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  canvas{max-width:100%;border-radius:8px;background:#fff;border:1px solid var(--line)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px}
+  .controls button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+  .controls button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .controls button:active{transform:scale(.96)}
+  .controls label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .readout{margin-top:10px;font-family:'JetBrains Mono';color:var(--accent);font-size:14px}
+  .seeing{margin-top:12px;background:#fff;border:1px dashed var(--anim);border-radius:10px;padding:10px 14px;
+          text-align:left;font-size:14.5px;color:var(--ink)}
+  .seeing b{color:var(--anim)}
+
+  /* piano */
+  .piano{display:inline-flex;position:relative;margin:6px auto;user-select:none}
+  .wkey{width:46px;height:150px;background:#fff;border:1px solid #bbb;border-radius:0 0 6px 6px;cursor:pointer;
+        display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:12px;color:#888}
+  .wkey:active,.wkey.on{background:#e9ddff}
+  .bkey{width:30px;height:95px;background:#2a2140;position:absolute;top:0;border-radius:0 0 5px 5px;cursor:pointer;z-index:2}
+  .bkey:active,.bkey.on{background:#7c3aed}
+
+  /* sequencer */
+  .seq{display:inline-block;margin:4px auto}
+  .seqrow{display:flex;align-items:center;gap:6px;margin:5px 0}
+  .seqlabel{width:60px;text-align:right;font-size:13px;color:var(--muted);font-weight:600}
+  .cell{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;transition:.08s}
+  .cell.on{background:var(--accent2);border-color:var(--accent2)}
+  .cell.beat{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--accent)}
+
+  .moodbox{display:inline-block;min-width:230px;padding:14px 22px;border-radius:14px;font-family:'Poppins';
+           font-weight:700;font-size:20px;color:#fff;transition:.4s}
+
+  .quiz{background:var(--panel);border-radius:14px;padding:20px 24px;box-shadow:0 4px 14px rgba(34,26,51,.04)}
+  .q{margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .q:last-child{border-bottom:0}
+  .q .ans{display:none;margin-top:8px;color:var(--accent2);background:var(--bg);padding:10px 12px;border-radius:8px}
+  .q.open .ans{display:block}
+  .q button{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:8px;
+            padding:5px 12px;cursor:pointer;font-size:13px;margin-top:6px}
+
+  .summary{background:linear-gradient(135deg,var(--accent2),var(--accent));border-radius:16px;padding:24px 28px;color:#fff}
+  .summary h2{margin-top:0;color:#fff;border:0}
+  .summary ul{margin:0;padding-left:20px}.summary li{margin:7px 0}
+  footer{margin-top:40px;color:var(--muted);font-size:14px;text-align:center}
+
+  .audionote{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:10px 14px;margin:14px 0;font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <h2>Contents</h2>
+    <nav class="nav" id="nav">
+      <a href="#objectives">🎯 Objectives</a>
+      <a href="#s1">1. Sound &amp; Music Basics</a>
+      <a href="#s2">2. Notes, Scales &amp; Beats</a>
+      <a href="#s3">3. Setting Up the Mood</a>
+      <a href="#s4">4. Audio Files for Games</a>
+      <a href="#s5">5. Make Your Own Music</a>
+      <a href="#s6">6. Music Inside Your Game</a>
+      <a href="#quiz">✅ Test Yourself</a>
+      <a href="#summary">⭐ Summary</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+
+    <header class="hero">
+      <div class="eyebrow">ADP CS · Game Development · Lecture 12</div>
+      <h1>Game Audio — Music, Mood &amp; Making Your Own Digital Music</h1>
+      <p>How sound turns pixels into feelings — and how you can compose your own game music from zero.</p>
+    </header>
+
+    <div class="audionote">🔊 <b>This lecture makes sound.</b> Many animations actually <i>play music</i> in your browser. Turn your speakers on. Audio only starts after you click a button (that's a browser rule), so press <b>Play / a key / a beat</b> to hear it.</div>
+
+    <div class="objectives" id="objectives">
+      <h3>🎯 Learning Objectives</h3>
+      <p>By the end of this lecture you will be able to:</p>
+      <ul>
+        <li>Explain the building blocks of sound and music — pitch, rhythm, tempo, melody, harmony.</li>
+        <li>Understand notes, scales, and beats, and why <b>major sounds happy</b> and <b>minor sounds sad</b>.</li>
+        <li>Use music deliberately to <b>set the mood</b> of a game scene (calm, tense, victorious, scary).</li>
+        <li>Choose the right <b>audio file format</b> (WAV / MP3 / OGG) and settings for a game.</li>
+        <li>Make your own digital music using free tools, MIDI, and a step sequencer.</li>
+        <li>Plan how background music and sound effects fit <b>inside</b> a real game.</li>
+      </ul>
+    </div>
+
+    <!-- ============ SECTION 1 ============ -->
+    <section id="s1">
+      <h2>1. Sound &amp; Music Basics</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Throw a stone into a still pond and watch the ripples spread out. <b>Sound is exactly like those ripples — but in the air.</b> When a tabla skin is hit, it pushes the air, the air pushes more air, and a wave travels to your ear.</p>
+        <p>Now, music is not just <i>any</i> ripples. If a child bangs pots randomly in the kitchen, that's <b>noise</b>. But if a dhol player hits the drum in a repeating, organised pattern — <i>dha dhin dhin dha</i> — that's <b>music</b>. Music is sound that has been <b>organised on purpose</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>Sound</b> is a vibration that travels through air (or another medium) as a pressure wave, which our ears turn into what we hear. A sound wave has two main properties:</p>
+        <table class="explain">
+          <tr><td>Frequency (Pitch)</td><td>How <i>fast</i> the wave vibrates, measured in <b>Hertz (Hz)</b> = vibrations per second. Fast = high pitch (a whistle). Slow = low pitch (a big drum).</td></tr>
+          <tr><td>Amplitude (Volume)</td><td>How <i>tall / strong</i> the wave is. Big amplitude = loud. Small amplitude = soft. Measured roughly in <b>decibels (dB)</b>.</td></tr>
+        </table>
+        <p><b>Music</b> is sound organised deliberately in time using four core ingredients: <b>melody</b> (a tune you can hum), <b>harmony</b> (notes stacked together to support the melody), <b>rhythm</b> (the pattern of beats in time), and <b>timbre</b> (the "colour" of the sound — why a flute and a guitar playing the same note still sound different).</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — reading a sound wave</div>
+        <p>Imagine an oscilloscope (a screen that draws sound waves). Here is how to "read" any wave you see:</p>
+        <ol class="steps">
+          <li><b>Count the cycles.</b> A "cycle" is one full up-and-down of the wave. More cycles squeezed into one second → higher frequency → higher pitch.</li>
+          <li><b>Measure the height.</b> Taller wave = louder. A flat line = silence (no vibration at all).</li>
+          <li><b>Compare two notes.</b> A note at 440&nbsp;Hz (musical note "A") vibrates 440 times a second. The same note one octave higher is 880&nbsp;Hz — exactly <b>double</b>. That doubling is why they sound like "the same note, higher".</li>
+          <li><b>Look at the shape.</b> A smooth round wave (sine) sounds soft and pure. A jagged square wave sounds buzzy and retro — that 8-bit "Mario" beep is a square wave.</li>
+        </ol>
+        <p>So if a game footstep sound looks like a short, tall, jagged spike that quickly shrinks to a flat line, you can already say: "loud, buzzy, and very short" — without even hearing it.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Every sound in a game — a sword clash, the azaan-like call echoing in a desert level, a coin pickup, rain on a tin dhaba roof — is just a wave with a chosen frequency, amplitude, and shape. Sound designers literally <b>draw and edit these waves</b> in software. When a horror game wants to make you uneasy, it adds very low-frequency rumble (below ~40 Hz) that you almost feel in your chest more than hear.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Live Sound Wave (and you can hear it!)</div>
+        <div class="stage">
+          <canvas id="cv1" width="760" height="280"></canvas>
+          <div class="controls">
+            <button onclick="wave.toggleSound()" id="waveSnd">🔊 Play tone</button>
+            <label>Pitch (Hz) <input type="range" id="wFreq" min="80" max="900" value="220"></label>
+            <label>Volume <input type="range" id="wAmp" min="5" max="100" value="60"></label>
+            <label>Shape
+              <select id="wShape">
+                <option value="sine">Sine (pure)</option>
+                <option value="square">Square (buzzy / retro)</option>
+                <option value="sawtooth">Saw (harsh)</option>
+                <option value="triangle">Triangle (soft)</option>
+              </select>
+            </label>
+          </div>
+          <div class="readout" id="read1">pitch: 220 Hz · volume: 60% · shape: sine</div>
+          <div class="seeing"><b>What you are seeing:</b> the green curve is a sound wave drawn in real time. Drag <b>Pitch</b> right → the wave squeezes together (more cycles) and sounds higher. Drag <b>Volume</b> → the wave gets taller/shorter. Change <b>Shape</b> → see and hear how the same pitch can be smooth or buzzy. Press <b>Play tone</b> to actually hear whatever the wave shows.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 2 ============ -->
+    <section id="s2">
+      <h2>2. Notes, Scales &amp; Beats — the language of music</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of a harmonium or piano. Just like the alphabet has letters that combine into words, music has <b>notes</b> (A, B, C, D, E, F, G) that combine into tunes. A <b>scale</b> is like a "selected set of letters" you are allowed to use for one song — pick the right set and the song feels happy; pick another set and it feels sad.</p>
+        <p>And a <b>beat</b> is the steady "clap" underneath everything — like the <i>tabla</i> keeping time while a singer sings. Tap your foot to any song; that tap <i>is</i> the beat.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <table class="explain">
+          <tr><td>Note</td><td>A single musical sound of a fixed pitch (e.g. the note "A" = 440 Hz). Twelve notes repeat over and over in higher and lower <b>octaves</b>.</td></tr>
+          <tr><td>Octave</td><td>The distance from one note to the same note at double the frequency (A 440 Hz → A 880 Hz). It sounds like "the same note, higher."</td></tr>
+          <tr><td>Scale</td><td>An ordered set of chosen notes used to build a melody. A <b>major scale</b> generally sounds bright/happy; a <b>minor scale</b> sounds dark/sad.</td></tr>
+          <tr><td>Beat</td><td>The basic, regular pulse of music. The "1-2-3-4" you count.</td></tr>
+          <tr><td>Tempo (BPM)</td><td><b>Beats Per Minute</b> — how fast the pulse is. 60 BPM = one beat per second (calm). 140 BPM = fast (action / dance).</td></tr>
+          <tr><td>Rhythm</td><td>The <i>pattern</i> of long and short sounds placed over the beat (e.g. the dhol pattern at a wedding).</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — why major = happy, minor = sad</div>
+        <p>Both scales start on the same note. The difference is the <b>gaps (intervals)</b> between notes. Using the note C as a start:</p>
+        <table class="explain">
+          <tr><th>Scale</th><th>Notes (one octave)</th><th>Feeling</th></tr>
+          <tr><td>C Major</td><td>C · D · E · F · G · A · B · C</td><td>Bright, cheerful, "victory" 🎉</td></tr>
+          <tr><td>C Minor</td><td>C · D · E♭ · F · G · A♭ · B♭ · C</td><td>Dark, emotional, "loss" 😢</td></tr>
+        </table>
+        <p>Notice the minor scale <b>lowers (flattens) the 3rd, 6th and 7th notes</b> by a tiny step. That single change is enough for your brain to flip from "happy" to "sad." Try it in the piano below: play the green keys (major) then the same start with one lowered key and hear the mood drop.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Game composers pick the scale to match the scene before writing a single note. A village/market level in a happy game uses a major scale. A graveyard or a "you died" screen uses a minor scale. Fast tempo (high BPM) is used for chases and boss fights; slow tempo for menus, save rooms, and emotional cutscenes. This is also why a <i>qawwali</i> can feel devotional and a <i>bhangra</i> beat feels energetic — different scales and tempos.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Playable Piano + Beat Metronome</div>
+        <div class="stage">
+          <div class="piano" id="piano"></div>
+          <div class="controls">
+            <button onclick="playScale('major')">▶ Play C Major (happy)</button>
+            <button onclick="playScale('minor')">▶ Play C Minor (sad)</button>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+          <div class="controls">
+            <button onclick="metro.toggle()" id="metBtn">▶ Start metronome</button>
+            <label>Tempo <input type="range" id="bpm" min="40" max="180" value="90"> <span id="bpmVal">90</span> BPM</label>
+          </div>
+          <canvas id="cvMetro" width="760" height="120"></canvas>
+          <div class="readout" id="read2">Click a key to play a note, or play a full scale above.</div>
+          <div class="seeing"><b>What you are seeing:</b> a real keyboard — click any key to hear that note (white = natural notes, black = sharps/flats). The <b>major</b> button plays the happy set; <b>minor</b> plays the sad set so you can feel the difference. Below, the bouncing dot is the <b>beat</b>; the <b>Tempo</b> slider changes BPM so you can hear slow (calm) vs fast (action).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 3 ============ -->
+    <section id="s3">
+      <h2>3. Setting Up the Mood</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of two dhabas. One plays slow, soft music with low lights — you feel relaxed and order chai. The next door dhaba blasts fast dhol music — suddenly you feel energetic and want to dance. <b>Same food, totally different feeling — only the music changed.</b> A game scene is the same: the music tells your heart how to feel before your eyes even understand what's happening.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>Mood (or "atmosphere") in game audio</b> is the emotional feeling created by deliberate musical choices. The main "knobs" a composer turns are:</p>
+        <table class="explain">
+          <tr><td>Scale / Key</td><td>Major → happy/safe. Minor → sad/dangerous.</td></tr>
+          <tr><td>Tempo (BPM)</td><td>Slow → calm/sad. Fast → exciting/tense.</td></tr>
+          <tr><td>Instruments (Timbre)</td><td>Flute/strings → gentle. Distorted guitar/heavy drums → aggressive. Bansuri/sitar → cultural, peaceful.</td></tr>
+          <tr><td>Intensity / Layers</td><td>Few instruments → quiet calm. Many stacked layers → big, intense, "everything is happening."</td></tr>
+          <tr><td>Dynamics (Volume)</td><td>Soft passages build tension; sudden loud "stings" create jump-scares or triumph.</td></tr>
+        </table>
+        <p>When music <b>changes automatically as the game state changes</b> (e.g. calm music turns tense when an enemy appears), we call it <b>adaptive</b> or <b>dynamic music</b>.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — designing music for 4 scenes</div>
+        <table class="explain">
+          <tr><th>Scene</th><th>Key</th><th>Tempo</th><th>Instruments</th><th>Result</th></tr>
+          <tr><td>Peaceful village morning</td><td>Major</td><td>~70 BPM (slow)</td><td>Bansuri (flute), soft strings</td><td>Calm, welcoming</td></tr>
+          <tr><td>Enemy approaching</td><td>Minor</td><td>~110 BPM (rising)</td><td>Low strings, heartbeat drum</td><td>Tense, nervous</td></tr>
+          <tr><td>Boss battle</td><td>Minor</td><td>~150 BPM (fast)</td><td>Heavy drums, distorted bass, choir</td><td>Epic, dangerous</td></tr>
+          <tr><td>Victory screen</td><td>Major</td><td>~120 BPM</td><td>Bright brass, cymbals</td><td>Triumphant, happy</td></tr>
+        </table>
+        <p>Notice you never wrote a melody yet — you just chose the <i>knobs</i>. Half of "mood design" is decided before the first note. Use the Mood Mixer below to hear these knobs in action.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>In games like <i>The Legend of Zelda</i> or <i>Mario</i>, the moment you run low on health the music speeds up and tightens — that's adaptive mood design warning you without a single word of text. Cricket games swell triumphant major-key music after a six. Even a small mobile puzzle game made in Pakistan can feel far more "premium" just by matching the menu music's mood to the gameplay.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Mood Mixer</div>
+        <div class="stage">
+          <div id="moodBox" class="moodbox" style="background:#16a34a">😊 Calm &amp; Happy</div>
+          <div class="controls" style="margin-top:16px">
+            <label>Key
+              <select id="mKey"><option value="major">Major (happy)</option><option value="minor">Minor (sad)</option></select>
+            </label>
+            <label>Tempo <input type="range" id="mTempo" min="50" max="170" value="80"> <span id="mTempoVal">80</span> BPM</label>
+            <label>Intensity <input type="range" id="mInt" min="1" max="4" value="1"> <span id="mIntVal">1</span> layers</label>
+          </div>
+          <div class="controls">
+            <button onclick="mood.toggle()" id="moodBtn">▶ Play mood loop</button>
+          </div>
+          <div class="readout" id="read3">Mood: Calm &amp; Happy</div>
+          <div class="seeing"><b>What you are seeing:</b> a coloured "mood label" that changes as you turn the three knobs (Key, Tempo, Intensity). Press <b>Play</b> and adjust them live: switch to <b>minor</b> + high <b>tempo</b> + more <b>layers</b> and watch the box turn red as the music becomes tense and dangerous. This is exactly how a game blends from "explore" music into "danger" music.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 4 ============ -->
+    <section id="s4">
+      <h2>4. Audio Files for Games</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Imagine a darzi (tailor) measuring a customer's height. He can't record <i>every</i> millimetre continuously — instead he takes measurements at fixed points (shoulder, waist, knee, ankle) and "connects the dots." A computer records sound the same way: it can't store the smooth real-world wave perfectly, so it <b>takes thousands of tiny measurements per second</b> and stores those dots. Play the dots back fast enough and your ear hears smooth sound again.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>Turning a real sound wave into computer numbers is called <b>digital sampling</b>. Two settings control the quality:</p>
+        <table class="explain">
+          <tr><td>Sample Rate</td><td>How many measurements ("samples") are taken per second, in Hz. CD quality = <b>44,100 samples/sec (44.1 kHz)</b>. More samples = more accurate, bigger file.</td></tr>
+          <tr><td>Bit Depth</td><td>How precisely each sample's loudness is stored. 16-bit (CD) gives ~65,000 volume levels. More bits = smoother quietest sounds, bigger file.</td></tr>
+        </table>
+        <p>The finished data is saved in an <b>audio file format</b>. Games mostly use these three:</p>
+        <table class="explain">
+          <tr><th>Format</th><th>Type</th><th>Best for in games</th></tr>
+          <tr><td>WAV</td><td>Uncompressed (perfect quality, big file)</td><td>Short sound effects (gunshot, coin, click) where instant, perfect playback matters.</td></tr>
+          <tr><td>OGG (Vorbis)</td><td>Compressed, free/open, loops cleanly</td><td>Background music loops — small size, no licence fees. The game-dev favourite.</td></tr>
+          <tr><td>MP3</td><td>Compressed, very common</td><td>Music too, but can add a tiny gap at loop points and has licensing history — OGG is usually preferred for games.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — choosing settings for a mobile game</div>
+        <ol class="steps">
+          <li><b>Background music:</b> a 90-second loop. Use <b>OGG</b> at 44.1 kHz, stereo. Small file (~1–2 MB), great quality, loops seamlessly.</li>
+          <li><b>UI click / coin pickup:</b> 0.2-second effect. Use <b>WAV</b>, 44.1 kHz, mono — tiny anyway, and you want zero delay and zero compression artefacts.</li>
+          <li><b>Long voice narration:</b> use <b>OGG</b> or <b>MP3</b> to keep the download small; voice doesn't need CD-perfect quality.</li>
+          <li><b>Phone storage is tight?</b> Drop music to 22 kHz mono to roughly halve the size — acceptable for a casual game, not for a music-focused game.</li>
+        </ol>
+        <p><b>Rule of thumb:</b> <i>WAV for short effects, OGG for long music.</i> See the sampling animation to understand exactly why sample rate matters.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>This is why a game's download size matters. A studio shipping to players on slow connections (common across much of Pakistan and South Asia) will compress music to OGG and trim sample rates so the APK stays small — without the player ever noticing a drop in quality. Get the settings wrong and the same game could be 200 MB instead of 40 MB.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Digital Sampling</div>
+        <div class="stage">
+          <canvas id="cv4" width="760" height="300"></canvas>
+          <div class="controls">
+            <label>Sample Rate <input type="range" id="sRate" min="4" max="60" value="20"> <span id="sRateVal">20</span> samples/sec</label>
+            <button class="ghost" onclick="sampler.redraw()">↻ Redraw</button>
+          </div>
+          <div class="readout" id="read4">Few samples = blocky, inaccurate sound. Many samples = smooth.</div>
+          <div class="seeing"><b>What you are seeing:</b> the smooth grey curve is the <b>real sound wave</b>. The coloured dots are the computer's <b>samples</b> (measurements), and the orange stair-steps show what the computer actually stores. Drag <b>Sample Rate</b> low → big ugly steps that don't match the wave (poor quality). Drag it high → the dots hug the curve tightly (high quality, bigger file). This is the darzi taking more measurements.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 5 ============ -->
+    <section id="s5">
+      <h2>5. Making Your Own Digital Music</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>You don't need a full band of musicians sitting in your room. A <b>DAW</b> (music software) is like a magic recording studio inside your laptop — it already contains the dhol, the guitar, the piano, the flute. You just tell it <i>which note to play and when</i>, like writing a shopping list, and it plays everything back for you. Making a beat is as simple as ticking boxes on a grid: "drum here, drum here, clap there."</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <table class="explain">
+          <tr><td>DAW</td><td><b>Digital Audio Workstation</b> — software for recording, arranging and producing music (e.g. free: <b>LMMS</b>, <b>BandLab</b>, <b>Bosca Ceoil</b>; paid: FL Studio, Ableton).</td></tr>
+          <tr><td>MIDI</td><td>Not sound itself — it's the <b>instructions</b>: "play note C4, loud, for half a beat." The computer's instrument then turns those instructions into sound. MIDI files are tiny and fully editable.</td></tr>
+          <tr><td>Synthesizer</td><td>An instrument that <b>generates sound electronically</b> from waveforms (the sine/square/saw shapes from Section 1) instead of recording a real instrument.</td></tr>
+          <tr><td>Sample / Loop</td><td>A short pre-recorded sound (a drum hit, a 4-bar groove) that you drop in and repeat.</td></tr>
+          <tr><td>Step Sequencer</td><td>A grid where each column is a moment in time and each row is an instrument. Tick a cell → that instrument plays at that moment. The easiest way to build a beat.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — make a 30-second game loop with free tools</div>
+        <ol class="steps">
+          <li><b>Pick a free DAW.</b> Easiest in a browser: <b>BandLab</b> (no install). Easiest offline: <b>LMMS</b> (free download). For game-style chiptune: <b>Bosca Ceoil</b>.</li>
+          <li><b>Choose the mood</b> (from Section 3): say a tense level → minor key, ~120 BPM.</li>
+          <li><b>Lay a drum beat</b> in the step sequencer: kick on beats 1 &amp; 3, snare on 2 &amp; 4, hi-hats on every step. (Try it in the live sequencer below!)</li>
+          <li><b>Add a bassline</b>: pick 2–3 low notes from your minor scale and repeat them in a pattern.</li>
+          <li><b>Add a simple melody</b> on top using notes from the same scale — keep it short and loopable.</li>
+          <li><b>Set loop points</b> so the end flows back to the start with no gap.</li>
+          <li><b>Export as OGG</b> (from Section 4) and drop it into your game engine.</li>
+        </ol>
+        <p>That's a complete, royalty-free track you own — perfect for a student game where you can't licence commercial music.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Many famous indie games were scored by a single student on free software. Because <b>you composed it yourself</b>, there are <b>no copyright strikes</b> when players stream your game on YouTube — a real problem if you'd just grabbed a Bollywood track. For your final-year game project, a home-made loop is both legally safe and a strong portfolio piece.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Live Step Sequencer (make a beat right now!)</div>
+        <div class="stage">
+          <div class="seq" id="seq"></div>
+          <div class="controls">
+            <button onclick="seqEngine.toggle()" id="seqBtn">▶ Play beat</button>
+            <button class="ghost" onclick="seqEngine.clear()">🗑 Clear</button>
+            <button class="ghost" onclick="seqEngine.preset()">🎲 Load example beat</button>
+            <label>Tempo <input type="range" id="seqBpm" min="60" max="180" value="110"> <span id="seqBpmVal">110</span> BPM</label>
+          </div>
+          <div class="readout" id="read5">Click cells to switch instruments on/off, then press Play.</div>
+          <div class="seeing"><b>What you are seeing:</b> a real <b>step sequencer</b> — 4 instrument rows (Kick, Snare, Hi-hat, Bass) and 16 time steps across. Click any square to turn that instrument ON at that moment. Press <b>Play</b> and a moving highlight sweeps left→right playing whatever you ticked. This is <i>literally</i> how producers build beats. Press <b>Load example beat</b> to hear a ready-made groove, then change it to make it yours.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 6 ============ -->
+    <section id="s6">
+      <h2>6. Music Inside Your Game</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>A wedding has different music for different moments: soft music as guests arrive, dholki building up as the bride enters, loud celebration at the end. Nobody plays the <i>same</i> track the whole night. A good game is the same — it picks and switches music to match what's happening, instead of looping one song forever.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>Inside a game engine (Unity, Godot, Unreal), audio is handled with a few standard ideas — no code needed to understand them:</p>
+        <table class="explain">
+          <tr><td>Audio Source</td><td>The "speaker" object in the scene that plays a clip. A background-music source usually has <b>Loop = ON</b>.</td></tr>
+          <tr><td>Audio Clip</td><td>The actual file (your OGG/WAV) assigned to a source.</td></tr>
+          <tr><td>2D vs 3D sound</td><td><b>2D</b> = same volume everywhere (background music). <b>3D / spatial</b> = gets louder as the player walks toward it (a radio, a waterfall).</td></tr>
+          <tr><td>Trigger</td><td>An in-game event (enter a room, enemy spotted, player dies) that <b>starts, stops, or swaps</b> a track.</td></tr>
+          <tr><td>Crossfade</td><td>Smoothly fading one track down while fading the next up, so the change feels seamless — not a sudden cut.</td></tr>
+          <tr><td>Layering (Vertical)</td><td>Playing several looped layers at once (drums, bass, melody) and <b>switching layers on/off</b> with intensity — exactly the Mood Mixer idea from Section 3.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — wiring music into a level (no code)</div>
+        <ol class="steps">
+          <li><b>Background loop:</b> create an Audio Source, assign your OGG, set Loop = ON, Play On Awake = ON, Spatial = 2D. The level now has constant ambient music.</li>
+          <li><b>Footsteps / coins:</b> separate Audio Sources (or one-shot plays) using short WAVs, triggered the instant the event happens.</li>
+          <li><b>Danger music:</b> keep a second "tense" loop ready but silent. When an enemy enters the player's zone (a trigger), <b>crossfade</b> from calm → tense over ~1 second.</li>
+          <li><b>Back to safe:</b> when no enemies remain, crossfade back to the calm loop.</li>
+          <li><b>Boss layering:</b> start with drums only; as the boss loses health, switch on the bass layer, then the choir layer — the music grows with the fight.</li>
+        </ol>
+        <p>You've now described a full adaptive soundtrack purely as a set of sources, triggers, and crossfades — which is all most engines really need.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Crossfading and layering are why big games feel "alive." In an open-world game the moment you draw your weapon, combat music fades in; sheathe it and exploration music returns — seamlessly. Done badly (a hard cut, or one looping track forever) the game feels cheap and repetitive. Good audio wiring is one of the cheapest ways for a small team to make a game feel professional.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Adaptive / Layered Music</div>
+        <div class="stage">
+          <canvas id="cv6" width="760" height="180"></canvas>
+          <div class="controls">
+            <button onclick="layers.toggle()" id="layBtn">▶ Play layers</button>
+            <label><input type="checkbox" id="lDrums" checked> Drums</label>
+            <label><input type="checkbox" id="lBass"> Bass</label>
+            <label><input type="checkbox" id="lMel"> Melody</label>
+          </div>
+          <div class="controls">
+            <label>Game intensity <input type="range" id="intensity" min="1" max="3" value="1"> <span id="intVal">1 — Explore</span></label>
+          </div>
+          <div class="readout" id="read6">Toggle layers on/off, or move intensity to auto-add layers.</div>
+          <div class="seeing"><b>What you are seeing:</b> three stacked music <b>layers</b> drawn as moving bars. They all stay perfectly in time. Tick layers on/off to hear the track grow or shrink. Or drag <b>Game intensity</b> from <i>Explore → Tension → Combat</i> and watch the layers switch on automatically — that is <b>adaptive music</b> reacting to gameplay, the same trick big games use to make a scene suddenly feel dangerous.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ ============ -->
+    <section id="quiz">
+      <h2>✅ Test Yourself</h2>
+      <div class="quiz">
+        <div class="q">
+          <p><strong>Q1.</strong> What two properties does every sound wave have, and what does each control?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>Frequency</b> (controls pitch — high or low) and <b>amplitude</b> (controls volume — loud or soft).</div>
+        </div>
+        <div class="q">
+          <p><strong>Q2.</strong> A game's "you died" screen should feel sad. Which scale would you choose — major or minor — and would the tempo be fast or slow?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>Minor scale</b> (sad/dark) with a <b>slow tempo</b> (low BPM) for an emotional, defeated feeling.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q3.</strong> You have a 0.2-second coin pickup sound and a 90-second music loop. Which file format suits each, and why?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Coin pickup → <b>WAV</b> (tiny anyway, instant, perfect quality). Music loop → <b>OGG</b> (compressed = small file, free/open, loops cleanly). Rule: WAV for short effects, OGG for long music.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q4.</strong> What does "sample rate" mean, and what happens if it is too low?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Sample rate = how many measurements of the wave are taken per second (e.g. 44,100/sec for CD). Too low → the stored "stair-steps" don't match the real wave, so the sound becomes blocky, dull, and inaccurate.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q5.</strong> In a DAW, what is the difference between MIDI and an audio sample?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>MIDI</b> is just instructions ("play note C, loud, for half a beat") that an instrument turns into sound — tiny and fully editable. A <b>sample</b> is an actual pre-recorded piece of sound you drop in and repeat.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q6.</strong> What is a <i>crossfade</i>, and why is it used when switching game music?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Crossfade = fading one track's volume down while fading the next track's volume up at the same time. It makes the change from (say) calm to combat music smooth and seamless instead of a jarring sudden cut.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUMMARY ============ -->
+    <section id="summary">
+      <div class="summary">
+        <h2>⭐ Key Takeaways</h2>
+        <ul>
+          <li><b>Sound = a wave.</b> Frequency = pitch, amplitude = volume, shape = timbre. Music is sound organised on purpose.</li>
+          <li><b>Notes &amp; scales</b> are music's alphabet. <b>Major = happy, minor = sad.</b> Tempo (BPM) sets speed; beat sets the pulse.</li>
+          <li><b>Mood is designed with knobs first:</b> key, tempo, instruments, layers, dynamics — before any melody is written.</li>
+          <li><b>File formats matter:</b> WAV for short effects, OGG for long music. Sample rate &amp; bit depth trade quality vs file size.</li>
+          <li><b>You can make your own music</b> free, using a DAW, MIDI, and a step sequencer — and it's copyright-safe.</li>
+          <li><b>Inside the game,</b> use audio sources, triggers, crossfades, and layering to make adaptive music that reacts to gameplay.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>ADP CS · Game Development · Lecture 12 — Game Audio &amp; Music · Prepared by Tahir (Punjab College Okara)</footer>
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   SHARED AUDIO ENGINE (Web Audio API) — all offline, no files
+   ============================================================ */
+let AC = null;
+function audio(){ if(!AC){ AC = new (window.AudioContext||window.webkitAudioContext)(); } if(AC.state==='suspended') AC.resume(); return AC; }
+const NOTE = {C4:261.63,'C#4':277.18,D4:293.66,'D#4':311.13,E4:329.63,F4:349.23,'F#4':369.99,G4:392.00,'G#4':415.30,A4:440.00,'A#4':466.16,B4:493.88,C5:523.25,D5:587.33,'D#5':622.25,E5:659.25,F5:698.46,G5:783.99,A5:880.00};
+
+function tone(freq, dur=0.4, type='sine', vol=0.25, when=0){
+  const ac=audio(), t=ac.currentTime+when;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function kick(when=0){ const ac=audio(),t=ac.currentTime+when; const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(50,t+0.15);
+  g.gain.setValueAtTime(0.9,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+0.2);}
+function noiseBurst(when,dur,vol,hp){ const ac=audio(),t=ac.currentTime+when;
+  const n=ac.createBufferSource(), buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; n.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=hp;
+  const g=ac.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  n.connect(f).connect(g).connect(ac.destination); n.start(t); n.stop(t+dur);}
+const snare=(w=0)=>noiseBurst(w,0.2,0.5,1000);
+const hihat=(w=0)=>noiseBurst(w,0.05,0.3,7000);
+
+/* copy button (kept for consistency) */
+function copyCode(btn){const c=btn.parentElement.querySelector('code').innerText;
+  navigator.clipboard.writeText(c).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1200)});}
+
+/* sidebar highlight */
+const links=[...document.querySelectorAll('#nav a')];
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.toggle('active', l.getAttribute('href')==='#'+e.target.id));}})},{rootMargin:'-25% 0px -65% 0px'});
+document.querySelectorAll('section,[id="objectives"]').forEach(s=>obs.observe(s));
+
+/* ============================================================
+   SEC 1 — Live waveform
+   ============================================================ */
+const wave=(function(){
+  const cv=document.getElementById('cv1'),ctx=cv.getContext('2d');
+  const fF=document.getElementById('wFreq'),fA=document.getElementById('wAmp'),fS=document.getElementById('wShape');
+  const read=document.getElementById('read1');
+  let osc=null,gain=null,phase=0;
+  function draw(){
+    const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='#e6def5'; ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke();
+    const freq=+fF.value, amp=(+fA.value/100)*(H/2-20), shape=fS.value;
+    const cyclesOnScreen = freq/55;
+    ctx.strokeStyle='#0ea5a4'; ctx.lineWidth=3; ctx.beginPath();
+    for(let x=0;x<W;x++){
+      const tt=(x/W)*cyclesOnScreen*Math.PI*2 + phase;
+      let y;
+      if(shape==='sine') y=Math.sin(tt);
+      else if(shape==='square') y=Math.sign(Math.sin(tt));
+      else if(shape==='sawtooth') y=(((tt/Math.PI)%2)-1);
+      else { const p=(tt/(Math.PI))%2; y = p<1 ? (2*p-1) : (3-2*p); }
+      const py=H/2 - y*amp;
+      x===0?ctx.moveTo(x,py):ctx.lineTo(x,py);
+    }
+    ctx.stroke();
+    read.textContent=`pitch: ${freq} Hz · volume: ${fA.value}% · shape: ${shape}`;
+  }
+  let raf=null;
+  function loop(){ phase+=0.12; draw(); raf=requestAnimationFrame(loop); }
+  function start(){ if(!raf) loop(); }
+  [fF,fA,fS].forEach(el=>el.addEventListener('input',()=>{ draw(); if(osc){osc.frequency.value=+fF.value;osc.type=fS.value;gain.gain.value=+fA.value/100*0.25;}}));
+  draw(); start();
+  return {
+    toggleSound(){
+      const btn=document.getElementById('waveSnd');
+      if(osc){osc.stop();osc=null;btn.textContent='🔊 Play tone';return;}
+      const ac=audio(); osc=ac.createOscillator(); gain=ac.createGain();
+      osc.type=fS.value; osc.frequency.value=+fF.value; gain.gain.value=+fA.value/100*0.25;
+      osc.connect(gain).connect(ac.destination); osc.start();
+      btn.textContent='⏹ Stop tone';
+    }
+  };
+})();
+
+/* ============================================================
+   SEC 2 — Piano + scales + metronome
+   ============================================================ */
+(function buildPiano(){
+  const wrap=document.getElementById('piano');
+  const whites=['C4','D4','E4','F4','G4','A4','B4','C5'];
+  const blacks={0:'C#4',1:'D#4',3:'F#4',4:'G#4',5:'A#4'}; // index of preceding white
+  whites.forEach((n,i)=>{
+    const k=document.createElement('div'); k.className='wkey'; k.textContent=n.replace('4','').replace('5','');
+    k.onclick=()=>{tone(NOTE[n],0.5,'triangle',0.3);flash(k);document.getElementById('read2').textContent='Played: '+n;};
+    wrap.appendChild(k);
+    if(blacks[i]!==undefined){
+      const b=document.createElement('div'); b.className='bkey'; b.style.left=(i*46+32)+'px';
+      const bn=blacks[i]; b.onclick=(e)=>{e.stopPropagation();tone(NOTE[bn],0.5,'triangle',0.3);flash(b);document.getElementById('read2').textContent='Played: '+bn;};
+      wrap.appendChild(b);
+    }
+  });
+  function flash(k){k.classList.add('on');setTimeout(()=>k.classList.remove('on'),160);}
+})();
+function playScale(kind){
+  const major=['C4','D4','E4','F4','G4','A4','B4','C5'];
+  const minor=['C4','D4','D#4','F4','G4','G#4','A#4','C5'];
+  const seq = kind==='major'?major:minor;
+  document.getElementById('read2').textContent = kind==='major'?'Playing C Major — bright & happy 😊':'Playing C Minor — dark & sad 😢';
+  seq.forEach((n,i)=>tone(NOTE[n],0.4,'triangle',0.3,i*0.32));
+}
+const metro=(function(){
+  const cv=document.getElementById('cvMetro'),ctx=cv.getContext('2d');
+  const bpm=document.getElementById('bpm'),val=document.getElementById('bpmVal');
+  let timer=null,beat=0,running=false;
+  bpm.addEventListener('input',()=>{val.textContent=bpm.value; if(running){stop();start();}});
+  function tick(){ beat=(beat+1)%4; tone(beat===0?660:440,0.06,'square',0.25); }
+  function loop(){ const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H);
+    for(let i=0;i<4;i++){ const x=W/2+(i-1.5)*70, on=(i===beat&&running);
+      ctx.beginPath(); ctx.arc(x,H/2,on?22:14,0,7);
+      ctx.fillStyle=on?'#7c3aed':'#d8cdf0'; ctx.fill();
+      ctx.fillStyle='#665b7a'; ctx.font='13px Inter'; ctx.textAlign='center'; ctx.fillText(i+1,x,H/2+40);
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+  function start(){ running=true; document.getElementById('metBtn').textContent='⏹ Stop metronome';
+    const ms=60000/(+bpm.value); beat=-1; tick(); timer=setInterval(tick,ms); }
+  function stop(){ running=false; document.getElementById('metBtn').textContent='▶ Start metronome'; clearInterval(timer);}
+  return { toggle(){ running?stop():start(); } };
+})();
+
+/* ============================================================
+   SEC 3 — Mood mixer
+   ============================================================ */
+const mood=(function(){
+  const box=document.getElementById('moodBox'),read=document.getElementById('read3');
+  const k=document.getElementById('mKey'),tp=document.getElementById('mTempo'),it=document.getElementById('mInt');
+  const tpV=document.getElementById('mTempoVal'),itV=document.getElementById('mIntVal');
+  let timer=null,running=false,stepIdx=0;
+  function describe(){
+    const key=k.value, tempo=+tp.value, layers=+it.value;
+    let label,color,emoji;
+    if(key==='major' && tempo<100){label='Calm & Happy';color='#16a34a';emoji='😊';}
+    else if(key==='major' && tempo>=100){label='Upbeat & Triumphant';color='#f59e0b';emoji='🎉';}
+    else if(key==='minor' && tempo<100){label='Sad & Lonely';color='#2563eb';emoji='😢';}
+    else {label='Tense & Dangerous';color='#dc2626';emoji='⚔️';}
+    if(layers>=4) {label='INTENSE — '+label; }
+    box.style.background=color; box.textContent=emoji+' '+label;
+    read.textContent=`Mood: ${label} · ${key} key · ${tempo} BPM · ${layers} layer(s)`;
+  }
+  [k,tp,it].forEach(el=>el.addEventListener('input',()=>{tpV.textContent=tp.value;itV.textContent=it.value;describe();}));
+  describe();
+  function step(){
+    const major=['C4','E4','G4','C5'], minor=['C4','D#4','G4','C5'];
+    const sc = k.value==='major'?major:minor;
+    const layers=+it.value;
+    tone(NOTE[sc[stepIdx%4]],0.3,'triangle',0.28);
+    if(layers>=2 && stepIdx%2===0) tone(NOTE[sc[0]]/2,0.3,'sine',0.3);     // bass
+    if(layers>=3) hihat(0);                                                // perc
+    if(layers>=4 && stepIdx%4===0) kick(0);                                // drum
+    stepIdx++;
+  }
+  function start(){ running=true; document.getElementById('moodBtn').textContent='⏹ Stop'; stepIdx=0;
+    const ms=60000/(+tp.value)/2; step(); timer=setInterval(step,ms); }
+  function stop(){ running=false; document.getElementById('moodBtn').textContent='▶ Play mood loop'; clearInterval(timer);}
+  tp.addEventListener('input',()=>{ if(running){clearInterval(timer);const ms=60000/(+tp.value)/2;timer=setInterval(step,ms);} });
+  return { toggle(){ running?stop():start(); } };
+})();
+
+/* ============================================================
+   SEC 4 — Sampling
+   ============================================================ */
+const sampler=(function(){
+  const cv=document.getElementById('cv4'),ctx=cv.getContext('2d');
+  const r=document.getElementById('sRate'),rv=document.getElementById('sRateVal');
+  function f(x){ return Math.sin(x*2.2)*0.6 + Math.sin(x*5.0)*0.25; } // a "real" wave
+  function draw(){
+    const W=cv.width,H=cv.height,mid=H/2; ctx.clearRect(0,0,W,H);
+    // smooth real wave
+    ctx.strokeStyle='#b9b1cc'; ctx.lineWidth=2; ctx.beginPath();
+    for(let px=0;px<W;px++){ const x=px/W*6.28; const y=mid-f(x)*(H/2-30); px===0?ctx.moveTo(px,y):ctx.lineTo(px,y);} ctx.stroke();
+    const rate=+r.value; rv.textContent=rate;
+    // stair steps (what computer stores)
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=2; ctx.beginPath();
+    let prevY=null;
+    for(let i=0;i<=rate;i++){ const x=i/rate*6.28; const px=i/rate*W; const y=mid-f(x)*(H/2-30);
+      if(prevY!==null){ctx.lineTo(px,prevY);} ctx.lineTo(px,y); prevY=y; }
+    ctx.stroke();
+    // sample dots
+    for(let i=0;i<=rate;i++){ const x=i/rate*6.28; const px=i/rate*W; const y=mid-f(x)*(H/2-30);
+      ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.arc(px,y,4,0,7); ctx.fill();
+      ctx.strokeStyle='#e6def5'; ctx.beginPath(); ctx.moveTo(px,mid); ctx.lineTo(px,y); ctx.stroke();}
+    document.getElementById('read4').textContent = rate<12 ? `Only ${rate} samples/sec → blocky, inaccurate sound (low quality).` : `${rate} samples/sec → dots hug the wave → smooth, accurate (higher quality, bigger file).`;
+  }
+  r.addEventListener('input',draw); draw();
+  return { redraw:draw };
+})();
+
+/* ============================================================
+   SEC 5 — Step sequencer (real beat maker)
+   ============================================================ */
+const seqEngine=(function(){
+  const rows=[{name:'Kick',fn:kick},{name:'Snare',fn:snare},{name:'Hi-hat',fn:hihat},{name:'Bass',fn:()=>tone(98,0.18,'square',0.3)}];
+  const STEPS=16; const grid=rows.map(()=>Array(STEPS).fill(false));
+  const wrap=document.getElementById('seq');
+  const cells=[];
+  rows.forEach((row,ri)=>{
+    const r=document.createElement('div'); r.className='seqrow';
+    const lab=document.createElement('div'); lab.className='seqlabel'; lab.textContent=row.name; r.appendChild(lab);
+    const rowCells=[];
+    for(let s=0;s<STEPS;s++){ const c=document.createElement('div'); c.className='cell'+(s%4===0?' beat':'');
+      c.onclick=()=>{grid[ri][s]=!grid[ri][s]; c.classList.toggle('on',grid[ri][s]);};
+      r.appendChild(c); rowCells.push(c); }
+    cells.push(rowCells); wrap.appendChild(r);
+  });
+  const bpm=document.getElementById('seqBpm'),bv=document.getElementById('seqBpmVal');
+  bpm.addEventListener('input',()=>{bv.textContent=bpm.value; if(running){restart();}});
+  let timer=null,running=false,cur=0;
+  function tickStep(){
+    cells.forEach(rc=>rc.forEach(c=>c.style.outline=''));
+    cells.forEach(rc=>{rc[cur].style.outline='3px solid #7c3aed';});
+    rows.forEach((row,ri)=>{ if(grid[ri][cur]) row.fn(0); });
+    cur=(cur+1)%STEPS;
+  }
+  function start(){ running=true; document.getElementById('seqBtn').textContent='⏹ Stop beat'; cur=0;
+    const ms=60000/(+bpm.value)/4; tickStep(); timer=setInterval(tickStep,ms); }
+  function stop(){ running=false; document.getElementById('seqBtn').textContent='▶ Play beat'; clearInterval(timer);
+    cells.forEach(rc=>rc.forEach(c=>c.style.outline='')); }
+  function restart(){ clearInterval(timer); const ms=60000/(+bpm.value)/4; timer=setInterval(tickStep,ms); }
+  return {
+    toggle(){ running?stop():start(); },
+    clear(){ grid.forEach((r,ri)=>r.forEach((_,s)=>{grid[ri][s]=false;cells[ri][s].classList.remove('on');})); },
+    preset(){ this.clear();
+      const beat=[[0,4,8,12],[4,12],[0,2,4,6,8,10,12,14],[0,8]]; // kick,snare,hat,bass
+      beat.forEach((arr,ri)=>arr.forEach(s=>{grid[ri][s]=true;cells[ri][s].classList.add('on');}));
+      document.getElementById('read5').textContent='Loaded an example beat — press Play, then edit cells to make it yours!';
+    }
+  };
+})();
+
+/* ============================================================
+   SEC 6 — Adaptive layers
+   ============================================================ */
+const layers=(function(){
+  const cv=document.getElementById('cv6'),ctx=cv.getContext('2d');
+  const lD=document.getElementById('lDrums'),lB=document.getElementById('lBass'),lM=document.getElementById('lMel');
+  const inten=document.getElementById('intensity'),intV=document.getElementById('intVal');
+  let timer=null,running=false,step=0,phase=0;
+  inten.addEventListener('input',()=>{
+    const v=+inten.value;
+    intV.textContent = v===1?'1 — Explore':v===2?'2 — Tension':'3 — Combat';
+    lD.checked = v>=1; lB.checked = v>=2; lM.checked = v>=3;
+  });
+  function tick(){
+    if(lD.checked){ if(step%2===0)kick(0); if(step%2===1)hihat(0); }
+    if(lB.checked){ const bass=[98,98,131,98]; tone(bass[Math.floor(step/2)%4],0.22,'square',0.28); }
+    if(lM.checked){ const mel=['C5','D#5','G4','A#4','C5','G4']; tone(NOTE[mel[step%6]],0.2,'triangle',0.25); }
+    step++;
+  }
+  function draw(){
+    const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); phase+=0.05;
+    const defs=[{on:lD.checked,c:'#dc2626',label:'Drums'},{on:lB.checked,c:'#2563eb',label:'Bass'},{on:lM.checked,c:'#0ea5a4',label:'Melody'}];
+    defs.forEach((d,i)=>{ const y=20+i*52;
+      ctx.fillStyle='#665b7a'; ctx.font='13px Inter'; ctx.textAlign='left'; ctx.fillText(d.label,8,y+18);
+      for(let b=0;b<28;b++){ const x=80+b*23; const h=d.on? (12+Math.abs(Math.sin(phase+b*0.5+i))*26):3;
+        ctx.fillStyle=d.on?d.c:'#e6def5'; ctx.fillRect(x,y+30-h,16,h); }
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+  function start(){ running=true; document.getElementById('layBtn').textContent='⏹ Stop layers'; step=0; tick(); timer=setInterval(tick,250); }
+  function stop(){ running=false; document.getElementById('layBtn').textContent='▶ Play layers'; clearInterval(timer); }
+  return { toggle(){ running?stop():start(); } };
+})();
+</script>
+</body>
+</html>

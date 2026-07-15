@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Building Humanoids for 3D Games — Design, Texturing, Rigging & Optimization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f6f4ff; --panel:#ffffff; --card:#ffffff; --ink:#1d1b33;
+    --muted:#5d5a7a; --accent:#7c3aed; --accent2:#0ea5a4;
+    --analogy:#f59e0b; --def:#2563eb; --example:#0ea5a4; --real:#e11d8f; --anim:#7c3aed;
+    --code-bg:#f3f1fb; --code-ink:#1f2937; --line:#e2def2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;font-size:17px;line-height:1.65}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif;line-height:1.2}
+
+  .layout{display:flex;min-height:100vh}
+  .sidebar{position:sticky;top:0;align-self:flex-start;width:268px;height:100vh;overflow:auto;
+           background:var(--panel);padding:24px 16px;border-right:1px solid var(--line)}
+  .sidebar h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px 14px}
+  .nav a{display:block;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:10px;
+         margin:3px 0;font-size:14.5px;transition:.2s}
+  .nav a:hover{background:#f1edff}
+  .nav a.active{background:var(--accent);color:#fff;font-weight:600}
+  .content{flex:1;max-width:980px;margin:0 auto;padding:32px 40px 120px}
+
+  .hero{background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:22px;
+        padding:36px;margin-bottom:26px;color:#fff;box-shadow:0 14px 40px rgba(124,58,237,.25)}
+  .hero .eyebrow{opacity:.92;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+  .hero h1{margin:10px 0 8px;font-size:33px}
+  .hero p{margin:0;opacity:.96;font-size:18px}
+
+  .objectives{background:var(--panel);border-left:5px solid var(--accent2);
+              border-radius:14px;padding:20px 24px;margin-bottom:18px;box-shadow:0 4px 18px rgba(40,30,80,.05)}
+  .objectives h3{margin:0 0 10px}
+  .objectives ul{margin:0;padding-left:20px}
+  .objectives li{margin:6px 0}
+
+  .pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:18px 0 6px}
+  .pstep{flex:1 1 120px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--accent);
+         border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:600;box-shadow:0 3px 10px rgba(40,30,80,.05)}
+  .pstep small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
+  .parrow{align-self:center;color:var(--accent);font-size:22px}
+
+  section{scroll-margin-top:20px;margin:46px 0}
+  section > h2{font-size:26px;border-bottom:2px solid var(--line);padding-bottom:10px}
+
+  .block{background:var(--card);border-radius:14px;padding:18px 20px;margin:16px 0;border-left:5px solid var(--line);
+         box-shadow:0 4px 16px rgba(40,30,80,.05)}
+  .block .tag{font-weight:700;font-family:'Poppins';display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15.5px}
+  .block p{margin:8px 0}
+  .b-analogy{border-left-color:var(--analogy)} .b-analogy .tag{color:#b45309}
+  .b-def{border-left-color:var(--def)}        .b-def .tag{color:var(--def)}
+  .b-example{border-left-color:var(--example)}.b-example .tag{color:#0f766e}
+  .b-real{border-left-color:var(--real)}      .b-real .tag{color:var(--real)}
+  .b-anim{border-left-color:var(--anim)}      .b-anim .tag{color:var(--anim)}
+  .b-key{border-left-color:#6366f1}           .b-key .tag{color:#4338ca}
+
+  .urdu{font-size:15px;color:var(--muted);background:#fbf9ff;border-radius:8px;padding:6px 10px;margin-top:8px}
+
+  /* glossary-style table: Term | What it means | How it is used */
+  table.terms{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:15px}
+  table.terms th,table.terms td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  table.terms th{background:#eef2ff;color:#3730a3;font-family:'Poppins'}
+  table.terms td:first-child{width:160px;font-weight:700;color:#4338ca;background:#f5f3ff}
+  table.terms tr:nth-child(even) td:not(:first-child){background:#fbfaff}
+  table.terms td b{color:#6d28d9}
+
+  table.explain{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+  table.explain th,table.explain td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  table.explain th{background:#f5f2ff}
+  table.explain td:first-child{width:46px;text-align:center;color:#fff;background:var(--accent);font-weight:700}
+  table.explain tr:nth-child(even) td:not(:first-child){background:#fbfaff}
+
+  ol.steps{margin:10px 0;padding-left:22px}
+  ol.steps li{margin:8px 0}
+
+  .stage{background:#f3f0fe;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  canvas{width:100%;border-radius:10px;background:#ffffff;display:block;border:1px solid var(--line)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px}
+  .controls button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}
+  .controls button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .controls button:active{transform:scale(.96)}
+  .controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 10px}
+  .controls input[type=range]{accent-color:var(--accent)}
+  .controls input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+  .readout{margin-top:10px;font-family:'JetBrains Mono';color:#6d28d9;font-size:13.5px;background:#fff;display:inline-block;padding:6px 12px;border-radius:8px;border:1px solid var(--line)}
+
+  .seeing{background:#fff;border:1px dashed var(--anim);border-radius:10px;padding:11px 15px;margin-top:12px;text-align:left;font-size:15px}
+  .seeing b{color:#6d28d9}
+
+  svg.net{background:#fff;border:1px solid var(--line);border-radius:10px;display:block;margin:8px auto;max-width:100%}
+
+  .quiz{background:var(--panel);border-radius:14px;padding:8px 24px 20px;box-shadow:0 4px 16px rgba(40,30,80,.05)}
+  .q{margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .q:last-child{border-bottom:0}
+  .q .ans{display:none;margin-top:10px;color:#0f766e;background:#f0fdfa;border-radius:8px;padding:10px 12px}
+  .q.open .ans{display:block}
+  .q button{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:8px;
+            padding:5px 12px;cursor:pointer;font-size:13px;margin-top:8px}
+
+  .summary{background:linear-gradient(135deg,#0ea5a4,#7c3aed);border-radius:18px;padding:26px;color:#fff;box-shadow:0 12px 30px rgba(14,165,164,.2)}
+  .summary h2{margin-top:0;color:#fff;border:0}
+  .summary ul{padding-left:20px}
+  .summary li{margin:7px 0}
+  footer{margin-top:40px;color:var(--muted);font-size:14px;text-align:center}
+
+  @media(max-width:820px){.sidebar{display:none}.content{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <h2>Contents</h2>
+    <nav class="nav" id="nav">
+      <a href="#objectives">🎯 Objectives</a>
+      <a href="#s1">1. Designing the Biped</a>
+      <a href="#s2">2. Building the Mesh</a>
+      <a href="#s3">3. Texturing</a>
+      <a href="#s4">4. Rigging</a>
+      <a href="#s5">5. Optimization</a>
+      <a href="#quiz">✅ Test Yourself</a>
+      <a href="#summary">⭐ Summary</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+
+    <header class="hero">
+      <div class="eyebrow">ADP CS · Semester IV · Game Development · Lecture 9</div>
+      <h1>Building Humanoids for 3D Games</h1>
+      <p>Two-legged character design → mesh → texturing → rigging → optimization. The full journey from idea to a game-ready hero.</p>
+    </header>
+
+    <div class="objectives" id="objectives">
+      <h3>🎯 Learning Objectives</h3>
+      <p>By the end of this lecture you will be able to:</p>
+      <ul>
+        <li>Design a believable <b>two-legged (bipedal)</b> character using proportions and a readable silhouette.</li>
+        <li>Explain what good <b>mesh topology</b> and <b>edge loops</b> are, and why joints need them.</li>
+        <li>Describe <b>UV unwrapping</b> and the main <b>PBR texture maps</b> (base colour, normal, roughness, metallic).</li>
+        <li>Understand <b>rigging</b>: skeletons, skinning/weight-painting, and the difference between <b>FK</b> and <b>IK</b>.</li>
+        <li>Apply <b>optimization</b>: polygon budgets, <b>LOD</b>, and <b>normal-map baking</b> for smooth real-time performance.</li>
+      </ul>
+
+      <div class="pipeline">
+        <div class="pstep">1. Design<small>proportions</small></div>
+        <div class="parrow">→</div>
+        <div class="pstep">2. Model<small>topology</small></div>
+        <div class="parrow">→</div>
+        <div class="pstep">3. Texture<small>UV + PBR</small></div>
+        <div class="parrow">→</div>
+        <div class="pstep">4. Rig<small>skeleton + skin</small></div>
+        <div class="parrow">→</div>
+        <div class="pstep">5. Optimize<small>LOD + bake</small></div>
+      </div>
+    </div>
+
+    <!-- =================== SECTION 1 =================== -->
+    <section id="s1">
+      <h2>1. Designing the Biped — Proportions &amp; Silhouette</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of a <b>darzi (tailor)</b>. Before cutting a single piece of cloth, the darzi measures you — and a clever darzi measures the body in repeating units, like “your shirt is so many hand-spans long.” A character artist does exactly the same: they measure the whole body in <b>heads</b> (“this hero is 8 heads tall”). Get the head-count right and the body looks correct; get it wrong and the person looks like a child’s stick drawing.</p>
+        <div class="urdu">اردو میں: جیسے درزی کپڑا کاٹنے سے پہلے ناپ لیتا ہے، ویسے ہی کریکٹر آرٹسٹ پورے جسم کو "سر" کی اکائی میں ناپتا ہے۔</div>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>A <b>bipedal character</b> is a humanoid that stands and moves on two legs. Artists describe its <b>proportions</b> in <b>head units</b> — the total height measured as “how many head-heights tall.” A realistic adult is about <b>7.5 heads</b>, a typical <b>heroic</b> game character is <b>8 heads</b>, <b>cartoon/chibi</b> styles are <b>5–6 heads</b> (big head, short body), and idealised <b>fashion</b> figures reach <b>9 heads</b>. The <b>silhouette</b> is the solid filled outline of the character; a <b>readable silhouette</b> means you can recognise the character even as a pure black shape.</p>
+      </div>
+
+      <div class="block b-key">
+        <div class="tag">🔑 Key Terms — what they mean &amp; how they're used</div>
+        <table class="terms">
+          <tr><th>Term</th><th>What it means</th><th>How it is used</th></tr>
+          <tr><td>Head (head unit)</td><td>One head-height — the distance from the top of the skull to the chin — used as a measuring "ruler" for the whole body.</td><td>The artist counts how many heads tall the body is (e.g. <b>8 heads</b>) and places every body part at a known head position, so the figure stays in correct proportion.</td></tr>
+          <tr><td>Proportion</td><td>The size relationship between body parts (how big the legs are versus the torso, etc.).</td><td>Locked in <b>head units</b> at the very start, before any modelling, so the character never ends up looking like a stretched or squashed stick figure.</td></tr>
+          <tr><td>Silhouette</td><td>The character's solid filled outline — the flat black shape you'd see if you blacked the whole figure in.</td><td>Used as a quick readability check; a strong pose or design "reads" clearly as a black shape.</td></tr>
+          <tr><td>Silhouette test</td><td>Filling the character solid black (or squinting at it) and asking: "can I still tell who this is?"</td><td>Studios run it so a character is recognised <b>instantly</b> — even tiny, far away, or hidden in shadow during fast gameplay.</td></tr>
+          <tr><td>Landmark</td><td>A fixed reference point on the body (chin, chest line, navel, hip line, knees, ankles).</td><td>Placed at known head positions to "block out" the figure accurately and keep both sides matching.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — Block out an 8-head hero (no software needed, just the logic)</div>
+        <ol class="steps">
+          <li>Decide the <b>style</b> → heroic game character → choose <b>8 heads</b> tall.</li>
+          <li>Draw <b>8 equal stacked boxes</b>; each box = one head-height. The head fills box 1.</li>
+          <li>Place the <b>landmarks</b> on the stack (see table below).</li>
+          <li>Block the body with simple shapes (sphere head, box chest, cylinder limbs).</li>
+          <li>Fill it solid black and squint — if you can still tell it’s your hero, the <b>silhouette passes</b>.</li>
+        </ol>
+        <table class="explain">
+          <tr><th>#</th><th>Landmark</th><th>Where it sits (in heads) &amp; why</th></tr>
+          <tr><td>1</td><td>Chin</td><td>Exactly at <b>1 head</b> — defines head size for everything else.</td></tr>
+          <tr><td>2</td><td>Chest line</td><td>Around <b>2 heads</b> — the line where the chest is widest (top of the chest/rib-cage mass).</td></tr>
+          <tr><td>3</td><td>Navel</td><td>About <b>3 heads</b> — waist area.</td></tr>
+          <tr><td>4</td><td>Hip line</td><td><b>4 heads = halfway.</b> The pelvis / hip line — the body splits into two equal halves here, a key checkpoint.</td></tr>
+          <tr><td>5</td><td>Knees</td><td>Roughly <b>6 heads</b> — middle of the legs.</td></tr>
+          <tr><td>6</td><td>Ankles / feet</td><td>Near <b>8 heads</b> — the ground line.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Studios pick proportions on purpose. <b>God of War’s</b> Kratos uses big heroic 8-head proportions to feel powerful; <b>The Last of Us</b> uses realistic 7.5 heads to feel grounded; mobile games often go chibi (5–6 heads) so faces stay big and readable on a small phone screen. The <b>silhouette test</b> is used everywhere — characters in a fast game must be recognised instantly, even at a distance or in shadow.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Proportion slider</div>
+        <div class="stage">
+          <canvas id="cv1" height="360" style="height:360px"></canvas>
+          <div class="controls">
+            <label>Head units <input id="c1heads" type="range" min="5" max="9" step="0.5" value="8"></label>
+            <button id="c1sil" class="ghost">Toggle silhouette</button>
+            <button id="c1reset" class="ghost">↺ Reset</button>
+          </div>
+          <div class="readout" id="read1">8 heads — Heroic</div>
+        </div>
+        <div class="seeing">👁️ <b>What you are seeing:</b> The same character drawn at different <b>head-counts</b>. Drag the slider left → the head grows huge and the body shrinks (cartoon/chibi). Drag right → the head shrinks and the legs stretch (heroic / fashion). The dashed lines are the head-unit guides a tailor or artist measures against. Hit <b>silhouette</b> to fill it black and check if the shape still “reads.”</div>
+      </div>
+    </section>
+
+    <!-- =================== SECTION 2 =================== -->
+    <section id="s2">
+      <h2>2. Building the Mesh — Topology &amp; Edge Loops</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of a <b>charpai (woven bed)</b> or a knitted sweater. The way the threads are woven decides how it bends. A good sweater has extra stretchy rows at the <b>elbow</b>, so when you bend your arm the cloth folds smoothly instead of bunching up and tearing. A 3D character’s surface is the same kind of “weave” — and we must put extra rings of thread exactly where the body bends.</p>
+        <div class="urdu">اردو میں: جیسے سویٹر کی بُنائی کہنی پر اچھی ہو تو بازو موڑنے پر کپڑا خراب نہیں ہوتا، ویسے ہی کریکٹر کی سطح کی بُنائی جوڑوں پر صحیح ہونی چاہیے۔</div>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>A <b>mesh</b> is the character’s surface, made of flat <b>polygons</b> (usually four-sided <b>quads</b>, which split into <b>triangles</b> for the GPU). The polygons meet at points called <b>vertices</b> and lines called <b>edges</b>. <b>Topology</b> means <i>how those polygons flow</i> across the body. An <b>edge loop</b> is a continuous ring of edges going around a part of the body. The golden rule: place <b>edge loops around every joint</b> (elbow, knee, shoulder, knuckles) and around features (eyes, mouth) so the surface can <b>deform</b> — bend and fold — without pinching or collapsing.</p>
+      </div>
+
+      <div class="block b-key">
+        <div class="tag">🔑 Key Terms — what they mean &amp; how they're used</div>
+        <table class="terms">
+          <tr><th>Term</th><th>What it means</th><th>How it is used</th></tr>
+          <tr><td>Mesh</td><td>The character's whole surface, built from many flat <b>polygons</b> joined together.</td><td>It's the actual 3D shape the game draws; everything else (texture, rig) is attached to it.</td></tr>
+          <tr><td>Vertex / Edge</td><td>A <b>vertex</b> is a corner point; an <b>edge</b> is a line joining two vertices.</td><td>Polygons are made by connecting vertices with edges — the basic building blocks of the mesh.</td></tr>
+          <tr><td>Quad</td><td>A four-sided polygon.</td><td>The preferred building block because it bends and folds cleanly when animated.</td></tr>
+          <tr><td>N-gon</td><td>A polygon with five or more sides.</td><td>Avoided on bending areas — it deforms unpredictably and can break the surface.</td></tr>
+          <tr><td>Topology</td><td>The <i>flow</i> and arrangement of the polygons across the body.</td><td>Good topology directs polygons neatly around joints and features so the model animates well.</td></tr>
+          <tr><td>Edge loop</td><td>A continuous ring of edges running around a part of the body.</td><td>Extra loops are placed <b>at every joint</b> (elbow, knee, knuckle) so the surface can bend smoothly.</td></tr>
+          <tr><td>Deform</td><td>To bend, stretch or fold the surface as the character moves.</td><td>The goal of good topology — to let the mesh deform without errors.</td></tr>
+          <tr><td>Pinching</td><td>The crushed, candle-wax look a joint gets when it bends with too few loops.</td><td>A warning sign of bad topology; fixed by adding edge loops near the joint.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — Topology for an arm that bends</div>
+        <ol class="steps">
+          <li>Start the arm as a simple <b>tube (cylinder)</b> from shoulder to wrist.</li>
+          <li>Add a few <b>edge loops</b> (rings) along the tube — more near the <b>elbow</b>, fewer on the straight parts.</li>
+          <li>Keep the polygons as even <b>quads</b>; avoid long thin triangles and messy junction points.</li>
+          <li>Test by <b>bending the elbow</b>. With enough loops it folds smoothly. With too few, the inner side <b>pinches</b> and looks broken.</li>
+          <li>Mirror the finished arm to the other side so both match exactly.</li>
+        </ol>
+        <table class="explain">
+          <tr><th>#</th><th>Term</th><th>Plain-English meaning</th></tr>
+          <tr><td>1</td><td>Quad</td><td>A four-sided polygon. Deforms cleanly — the preferred building block.</td></tr>
+          <tr><td>2</td><td>Edge loop</td><td>A ring of edges around the surface. More loops at a joint = smoother bend.</td></tr>
+          <tr><td>3</td><td>Pinching</td><td>The ugly crushed look when a joint bends but has too few loops.</td></tr>
+          <tr><td>4</td><td>N-gon</td><td>A polygon with 5+ sides. Avoid on bending areas — it deforms unpredictably.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>This is why characters in good games bend their elbows and knees smoothly in every cutscene, while cheap or broken models show crushed, candle-wax joints. Studios publish strict <b>topology guidelines</b>, and a model with bad topology gets rejected even if it looks fine while standing still — because it will fall apart the moment it is animated.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Bend a tube with more or fewer edge loops</div>
+        <div class="stage">
+          <canvas id="cv2" height="320" style="height:320px"></canvas>
+          <div class="controls">
+            <label>Edge loops <input id="c2loops" type="range" min="2" max="16" step="1" value="3"></label>
+            <label>Bend angle <input id="c2bend" type="range" min="0" max="130" step="1" value="90"></label>
+            <button id="c2reset" class="ghost">↺ Reset</button>
+          </div>
+          <div class="readout" id="read2">loops: 3 · bend: 90° · deformation: pinching</div>
+        </div>
+        <div class="seeing">👁️ <b>What you are seeing:</b> An arm (tube) bending at the elbow. Each vertical line is an <b>edge loop</b>. With <b>few loops</b> the bend is sharp and the inner edge turns <b>red</b> — that is <b>pinching</b>, the joint collapsing. Add more loops near the bend and the surface becomes <b>smooth and green</b>. Same lesson, live: <i>loops at joints = clean deformation.</i></div>
+      </div>
+    </section>
+
+    <!-- =================== SECTION 3 =================== -->
+    <section id="s3">
+      <h2>3. Texturing — UV Unwrapping &amp; PBR Maps</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Imagine the cardboard box from a <b>dhaba takeaway</b>. It is a 3D box, but if you carefully open it along the folds, it flattens into one flat sheet. <b>UV unwrapping</b> is exactly this — “unfolding” a 3D character into a flat sheet so we can <b>paint</b> on it easily, like a darzi laying a sewing pattern flat on the table before stitching it onto the body.</p>
+        <div class="urdu">اردو میں: جیسے دھابے کا ڈبہ کھول کر چپٹا کیا جا سکتا ہے، ویسے ہی 3D کریکٹر کو کھول کر چپٹا کر کے اس پر رنگ بھرتے ہیں۔</div>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>UV unwrapping</b> is mapping the 3D surface (X, Y, Z) onto a flat 2D image space called <b>UV space</b> (U and V are just the names for the 2D axes). The cut lines we open along are called <b>seams</b>, and the flattened pieces are <b>UV islands</b>. We then paint <b>texture maps</b> onto that flat layout. Modern games use <b>PBR (Physically Based Rendering)</b>, which uses a small set of maps that together tell the light how to behave:</p>
+        <table class="explain">
+          <tr><th>#</th><th>Map</th><th>What it controls</th></tr>
+          <tr><td>1</td><td>Base Colour (Albedo)</td><td>The flat surface colour — skin tone, cloth colour — with no lighting baked in.</td></tr>
+          <tr><td>2</td><td>Normal</td><td>Fakes tiny bumps and wrinkles by bending the light, without adding real polygons.</td></tr>
+          <tr><td>3</td><td>Roughness</td><td>How shiny or matte the surface is — wet skin is smooth/shiny, dry cloth is rough/matte.</td></tr>
+          <tr><td>4</td><td>Metallic</td><td>Whether the surface is metal (armour) or non-metal (skin, fabric).</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-key">
+        <div class="tag">🔑 Key Terms — what they mean &amp; how they're used</div>
+        <table class="terms">
+          <tr><th>Term</th><th>What it means</th><th>How it is used</th></tr>
+          <tr><td>UV unwrapping</td><td>"Unfolding" the 3D surface into a flat 2D layout (like opening a cardboard box flat).</td><td>Done so artists can paint textures on a flat sheet instead of a curved 3D shape.</td></tr>
+          <tr><td>UV space</td><td>The flat 2D coordinate area the surface is unfolded onto (<b>U</b> and <b>V</b> are just the 2D axis names).</td><td>Each point of the 3D model gets a matching spot in UV space where its colour is read from.</td></tr>
+          <tr><td>Seam</td><td>The cut line along which the surface is opened up.</td><td>Hidden in unseen places (behind ears, along the hairline) so the joins aren't visible.</td></tr>
+          <tr><td>UV island</td><td>A flattened, separate piece of the unwrapped surface.</td><td>Packed neatly into the square texture sheet so no space is wasted.</td></tr>
+          <tr><td>Texture map</td><td>A 2D image painted onto the model to give it colour and surface detail.</td><td>Several maps are layered together (see PBR) to control how the surface looks under light.</td></tr>
+          <tr><td>PBR</td><td><b>Physically Based Rendering</b> — a standard set of maps that make light behave realistically.</td><td>Uses base colour, normal, roughness and metallic maps so skin looks like skin and metal like metal.</td></tr>
+          <tr><td>Base colour (Albedo)</td><td>The flat surface colour with no lighting baked in.</td><td>Defines skin tone, cloth colour, lips, etc. — the "paint" layer.</td></tr>
+          <tr><td>Normal map</td><td>An image that fakes tiny bumps and wrinkles by bending the light.</td><td>Adds pores and detail <b>without</b> adding real polygons — keeps mobile characters cheap but detailed.</td></tr>
+          <tr><td>Roughness</td><td>How matte or shiny the surface is.</td><td>Low roughness = wet/shiny (oily skin); high roughness = dry/matte (cloth).</td></tr>
+          <tr><td>Metallic</td><td>Whether the surface behaves like metal or non-metal.</td><td>Set to metal for armour/jewellery, non-metal for skin and fabric.</td></tr>
+          <tr><td>Bake</td><td>To capture expensive, high-detail information once and store it as an image.</td><td>Fine sculpted detail is baked into a normal map so the cheap mesh keeps the rich look.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — Texture a character’s head</div>
+        <ol class="steps">
+          <li><b>Mark seams</b> in hidden places (behind the ears, along the hairline) so the cuts won’t be seen.</li>
+          <li><b>Unfold</b> the head into flat UV islands and <b>pack</b> them neatly into the square texture sheet.</li>
+          <li>Paint the <b>base colour</b> — skin tone, lips, eyebrows.</li>
+          <li><b>Bake</b> fine detail (pores, wrinkles) from a high-detail sculpt into a <b>normal map</b>.</li>
+          <li>Set <b>roughness</b> — oily forehead = smoother/shinier, dry cheeks = rougher/matte.</li>
+          <li>Set <b>metallic</b> to non-metal for skin (only armour or jewellery would be metal).</li>
+        </ol>
+        <p style="margin-top:14px"><b>UV unwrap, visualised</b> — a cube “opened up” into a flat cross (net), the same idea used on a head or full body:</p>
+        <svg class="net" width="520" height="220" viewBox="0 0 520 220">
+          <!-- 3D cube -->
+          <g stroke="#7c3aed" stroke-width="2" fill="#ede9fe">
+            <path d="M40 70 L100 50 L100 130 L40 150 Z"/>
+            <path d="M100 50 L160 70 L160 150 L100 130 Z" fill="#ddd6fe"/>
+            <path d="M40 70 L100 50 L160 70 L100 90 Z" fill="#c4b5fd"/>
+          </g>
+          <text x="40" y="180" font-family="Inter" font-size="14" fill="#5d5a7a">3D model</text>
+          <!-- arrow -->
+          <text x="210" y="115" font-family="Inter" font-size="30" fill="#7c3aed">→</text>
+          <!-- UV net (cross) -->
+          <g stroke="#0ea5a4" stroke-width="2" fill="#ccfbf1">
+            <rect x="320" y="40" width="50" height="50"/>
+            <rect x="270" y="90" width="50" height="50"/>
+            <rect x="320" y="90" width="50" height="50"/>
+            <rect x="370" y="90" width="50" height="50"/>
+            <rect x="320" y="140" width="50" height="50"/>
+          </g>
+          <text x="300" y="212" font-family="Inter" font-size="14" fill="#5d5a7a">Flat UV layout (paint here)</text>
+        </svg>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Every single character you see in Unreal or Unity is textured this way. PBR is the reason modern skin looks like skin, metal looks like metal, and wet roads look wet — all driven by these four maps. The <b>normal map</b> trick is huge: it lets a low-polygon mobile character <i>look</i> like it has millions of tiny details, so games like PUBG Mobile run smoothly while still looking rich.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Stack the PBR maps, one at a time</div>
+        <div class="stage">
+          <canvas id="cv3" height="340" style="height:340px"></canvas>
+          <div class="controls">
+            <label><input id="c3base" type="checkbox" checked> Base colour</label>
+            <label><input id="c3normal" type="checkbox"> Normal (bumps)</label>
+            <label><input id="c3rough" type="checkbox"> Glossy (low roughness)</label>
+            <label><input id="c3metal" type="checkbox"> Metallic</label>
+            <label>Light <input id="c3light" type="range" min="0" max="360" step="1" value="135"></label>
+          </div>
+          <div class="readout" id="read3">maps on: Base</div>
+        </div>
+        <div class="seeing">👁️ <b>What you are seeing:</b> A head with each PBR map switched on one at a time. <b>Base colour</b> is flat paint. Add <b>Normal</b> and bumps/pores appear and catch the light — yet no new polygons are added. Turn on <b>Glossy</b> to lower roughness and watch the highlight tighten into a shiny spot. Turn on <b>Metallic</b> and the surface becomes reflective metal (armour). Drag the <b>Light</b> slider — the highlights move, proving the maps are reacting to light, not just painted on.</div>
+      </div>
+    </section>
+
+    <!-- =================== SECTION 4 =================== -->
+    <section id="s4">
+      <h2>4. Rigging — Skeleton, Skinning &amp; IK / FK</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of a <b>kathputli</b> — the traditional string puppet. Inside the cloth puppet there is a frame, and strings let the puppeteer move the arms and legs. <b>Rigging</b> puts a hidden “puppet skeleton” inside the 3D character so the animator can pose and move it. Deciding <i>how strongly each string pulls each part of the cloth</i> — so the shoulder cloth follows the shoulder bone and not the leg — is called <b>weight painting</b>.</p>
+        <div class="urdu">اردو میں: جیسے کٹھ پتلی کے اندر ڈھانچہ اور ڈوریاں ہوتی ہیں، ویسے ہی کریکٹر کے اندر چھپا ہوا "ہڈیوں کا ڈھانچہ" ڈالا جاتا ہے تاکہ اسے حرکت دی جا سکے۔</div>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>A <b>rig</b> is a skeleton of connected <b>bones</b> and <b>joints</b> (an <b>armature</b>) placed inside the mesh. <b>Skinning</b> (or <b>weight painting</b>) assigns each vertex a <b>weight</b> from 0 to 1 saying how much it follows each bone — so the surface bends with the skeleton. Two ways to pose the skeleton:</p>
+        <table class="explain">
+          <tr><th>#</th><th>Method</th><th>How it works</th></tr>
+          <tr><td>1</td><td>FK — Forward Kinematics</td><td>You rotate each joint in order: shoulder, then elbow, then wrist. Good for arcs like a waving arm.</td></tr>
+          <tr><td>2</td><td>IK — Inverse Kinematics</td><td>You move only the <b>end</b> (the hand or foot) to a target, and the computer works out the joint angles for you. Good for planting feet on the ground or gripping a weapon.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-key">
+        <div class="tag">🔑 Key Terms — what they mean &amp; how they're used</div>
+        <table class="terms">
+          <tr><th>Term</th><th>What it means</th><th>How it is used</th></tr>
+          <tr><td>Rig</td><td>A hidden skeleton of connected bones placed inside the mesh.</td><td>Gives the animator handles to pose and move the character (like a puppet's inner frame).</td></tr>
+          <tr><td>Bone / Joint</td><td>A <b>bone</b> is a movable segment; a <b>joint</b> is where two bones connect and rotate.</td><td>Chained together (shoulder → elbow → wrist) so moving one part moves the rest naturally.</td></tr>
+          <tr><td>Armature</td><td>The complete connected set of bones — the full skeleton.</td><td>The structure the whole body's movement hangs off.</td></tr>
+          <tr><td>Root bone</td><td>The master bone, usually at the hips, that everything else is attached to.</td><td>Move the root and the whole character moves with it.</td></tr>
+          <tr><td>Skinning (weight painting)</td><td>Telling each surface point how strongly it follows each bone.</td><td>Makes the skin bend with the skeleton; blended near joints so folds look smooth.</td></tr>
+          <tr><td>Weight</td><td>A value from 0 to 1 saying how much a vertex follows a given bone.</td><td>1 = fully follows that bone, 0 = ignores it; values in between blend the influence.</td></tr>
+          <tr><td>FK (Forward Kinematics)</td><td>You rotate each joint yourself, in order.</td><td>Good for free arcs like a waving arm; you control shoulder, then elbow, then wrist.</td></tr>
+          <tr><td>IK (Inverse Kinematics)</td><td>You move only the <b>end</b> (hand or foot) and the computer solves the joint angles.</td><td>Good for planting feet on the ground or locking hands onto a weapon or steering wheel.</td></tr>
+          <tr><td>Motion capture (retargeting)</td><td>Recording a real actor's movement and mapping it onto the rig.</td><td>Lets studios animate many characters quickly from real performances.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — Rig a humanoid</div>
+        <ol class="steps">
+          <li>Place a <b>root</b> bone at the hips — the master bone everything hangs from.</li>
+          <li>Build the <b>spine</b> up to the neck and <b>head</b>.</li>
+          <li>Add two <b>arm chains</b> (shoulder → elbow → wrist → fingers) and two <b>leg chains</b> (hip → knee → ankle → foot).</li>
+          <li>Add <b>IK handles</b> on the feet (so they stay planted) and optionally the hands.</li>
+          <li><b>Weight-paint</b> the joints: near the elbow, blend the influence smoothly between the upper-arm and forearm bones so the skin folds nicely.</li>
+          <li>Test every joint through its full range and fix any vertex that follows the wrong bone.</li>
+        </ol>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Rigging is what makes animation possible at all. <b>IK</b> is why a character’s feet stick to stairs and uneven ground instead of floating, and why both hands can stay locked onto a steering wheel or a rifle. <b>Motion-capture</b> data recorded from real actors is “retargeted” onto these rigs, which is how studios animate hundreds of characters quickly.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Drag the hand (IK) vs. set each joint (FK)</div>
+        <div class="stage">
+          <canvas id="cv4" height="340" style="height:340px"></canvas>
+          <div class="controls">
+            <button id="c4mode">Mode: IK (drag the hand)</button>
+            <label>Shoulder <input id="c4sh" type="range" min="-90" max="90" step="1" value="20" disabled></label>
+            <label>Elbow <input id="c4el" type="range" min="0" max="150" step="1" value="60" disabled></label>
+            <button id="c4reset" class="ghost">↺ Reset</button>
+          </div>
+          <div class="readout" id="read4">IK mode · drag the orange hand target</div>
+        </div>
+        <div class="seeing">👁️ <b>What you are seeing:</b> A two-bone arm. In <b>IK mode</b>, grab and drag the orange hand target — the computer instantly bends the elbow to reach it (this is what foot-planting and weapon-gripping use). Switch to <b>FK mode</b> and you instead turn the <b>shoulder</b> and <b>elbow</b> sliders yourself. The soft glow around the elbow is the <b>weight-painted</b> region where the skin blends between the two bones.</div>
+      </div>
+    </section>
+
+    <!-- =================== SECTION 5 =================== -->
+    <section id="s5">
+      <h2>5. Optimization — Poly Budget, LOD &amp; Baking</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>When you read a <b>signboard far down the road</b>, you cannot see the small print — and you don’t need to. As you walk closer, the detail appears. Games use the same trick: a character far away is drawn with very little detail, and only the close-up hero gets the full detail. And like using a <b>pressure cooker</b> to get slow-cooked flavour quickly, artists <b>“bake”</b> the expensive detail once into an image so the game gets the look without the slow cost.</p>
+        <div class="urdu">اردو میں: جیسے دور کے سائن بورڈ کی چھوٹی تحریر نظر نہیں آتی اور نہ ہی ضرورت ہوتی ہے، ویسے ہی دور والے کریکٹر کم تفصیل سے بنائے جاتے ہیں۔</div>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>A <b>polygon (or triangle) budget</b> is the maximum number of triangles a character may use so the game still runs at a smooth frame rate. <b>LOD (Level of Detail)</b> means keeping several versions of the mesh — a high-poly <b>LOD0</b> for close-ups down to a very low-poly <b>LOD2/LOD3</b> — and the engine automatically <b>swaps</b> to a cheaper version as the character gets smaller/farther on screen. <b>Normal-map baking</b> transfers the surface detail of a millions-of-polygons sculpt onto a cheap low-poly mesh as a <b>normal map</b>, so it looks detailed but renders fast. A <b>texture atlas</b> combines many textures into one image to reduce expensive <b>draw calls</b>.</p>
+      </div>
+
+      <div class="block b-key">
+        <div class="tag">🔑 Key Terms — what they mean &amp; how they're used</div>
+        <table class="terms">
+          <tr><th>Term</th><th>What it means</th><th>How it is used</th></tr>
+          <tr><td>Polygon / triangle budget</td><td>The maximum number of triangles a character is allowed to use.</td><td>Kept within limits so the game keeps a smooth frame rate on the target device.</td></tr>
+          <tr><td>LOD (Level of Detail)</td><td>Several versions of the same mesh, from high-detail to very low-detail.</td><td>The engine swaps to a cheaper version automatically as the character gets smaller/farther.</td></tr>
+          <tr><td>LOD0 → LOD3</td><td>The detail levels: <b>LOD0</b> = full detail (close-up), down to <b>LOD3</b> = barely any (very far).</td><td>Saves GPU work — distant characters use far fewer triangles where nobody notices.</td></tr>
+          <tr><td>Retopologise</td><td>Rebuilding a heavy high-detail sculpt as a clean, light low-poly mesh.</td><td>Produces the playable mesh that the detail is later baked onto.</td></tr>
+          <tr><td>Normal-map baking</td><td>Transferring a millions-of-polygons sculpt's detail onto a cheap mesh as a normal map.</td><td>Makes a low-poly model <i>look</i> highly detailed while rendering fast.</td></tr>
+          <tr><td>Billboard</td><td>A single flat image used instead of a 3D model.</td><td>Used at extreme distance, where a flat picture is enough and costs almost nothing.</td></tr>
+          <tr><td>Texture atlas</td><td>Many separate textures combined into one big image.</td><td>Reduces expensive <b>draw calls</b>, helping the game run faster.</td></tr>
+          <tr><td>Draw call</td><td>One instruction sent to the GPU to draw something.</td><td>Fewer draw calls = better performance; atlasing textures is one way to cut them down.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — Make a hero game-ready</div>
+        <ol class="steps">
+          <li><b>Sculpt</b> a high-detail version (millions of polygons) — for looks only, too heavy to play.</li>
+          <li><b>Retopologise</b> to a clean low-poly mesh (e.g., ~20,000–30,000 triangles for a hero).</li>
+          <li><b>Bake</b> the high-poly detail down into a <b>normal map</b> (and an ambient-occlusion map).</li>
+          <li>Generate <b>LOD0 / LOD1 / LOD2</b> by automatically reducing triangles for the farther versions.</li>
+          <li><b>Atlas</b> the textures and test on the <b>target device</b> (mid-range phone, console, or PC).</li>
+        </ol>
+        <table class="explain">
+          <tr><th>#</th><th>Version</th><th>Used when… (typical budget)</th></tr>
+          <tr><td>1</td><td>LOD0</td><td>Character is close to the camera. ~28,000 triangles.</td></tr>
+          <tr><td>2</td><td>LOD1</td><td>Medium distance. ~8,000 triangles.</td></tr>
+          <tr><td>3</td><td>LOD2</td><td>Far away / tiny on screen. ~2,000 triangles.</td></tr>
+          <tr><td>4</td><td>LOD3 / Billboard</td><td>Very far — sometimes just a flat image. A few hundred triangles or less.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>This is the difference between a game that runs smoothly and one that stutters. <b>Mobile games</b> (PUBG Mobile, Genshin Impact) lean heavily on tight polygon budgets, LOD, and baked normal maps to fit on phones. Crowd scenes with hundreds of characters are only possible because distant ones drop to cheap LODs. Optimization is not “extra polish” — it is what makes the game playable at all.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Move the camera away and watch LOD swap</div>
+        <div class="stage">
+          <canvas id="cv5" height="340" style="height:340px"></canvas>
+          <div class="controls">
+            <label>Camera distance <input id="c5dist" type="range" min="1" max="10" step="0.1" value="1.5"></label>
+            <label><input id="c5bake" type="checkbox" checked> Apply baked normal map</label>
+            <button id="c5reset" class="ghost">↺ Reset</button>
+          </div>
+          <div class="readout" id="read5">distance: 1.5 · LOD0 · ~28,000 triangles</div>
+        </div>
+        <div class="seeing">👁️ <b>What you are seeing:</b> The character at different <b>camera distances</b>. As you push the slider right, it gets smaller and the engine <b>swaps to a cheaper mesh</b> — the triangle wireframe visibly thins out (LOD0 → LOD1 → LOD2 → billboard) and the triangle count in the readout drops sharply. With <b>baked normal map</b> on, even the cheap far meshes keep a detailed look for almost no extra cost. Far away, nobody notices the missing polygons — that is the whole point.</div>
+      </div>
+    </section>
+
+    <!-- =================== QUIZ =================== -->
+    <section id="quiz">
+      <h2>✅ Test Yourself</h2>
+      <div class="quiz">
+        <div class="q">
+          <p><strong>Q1.</strong> A character is described as “8 heads tall.” What does that measure?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Its proportions — the total body height equals 8 head-heights. 8 heads is the typical <b>heroic</b> game proportion.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q2.</strong> Why do we add extra <b>edge loops</b> around the elbow and knee?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">So the surface can <b>bend smoothly</b> when animated. Too few loops at a joint cause <b>pinching</b> (the joint collapses).</div>
+        </div>
+        <div class="q">
+          <p><strong>Q3.</strong> In simple words, what is <b>UV unwrapping</b>?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">“Unfolding” the 3D surface into a flat 2D layout (like flattening a cardboard box) so we can paint texture maps on it.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q4.</strong> Which PBR map fakes tiny bumps and wrinkles <b>without adding polygons</b>?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">The <b>normal map</b>. It bends the light to fake surface detail, keeping the mesh cheap.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q5.</strong> What is the difference between <b>FK</b> and <b>IK</b>?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>FK</b>: you rotate each joint yourself, in order (shoulder → elbow → wrist). <b>IK</b>: you move only the hand/foot to a target and the computer calculates the joint angles.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q6.</strong> A character far from the camera is drawn with far fewer triangles. What is this technique called?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>LOD (Level of Detail)</b> — the engine swaps to a cheaper, lower-poly version when the character is small/distant on screen.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== SUMMARY =================== -->
+    <section id="summary">
+      <div class="summary">
+        <h2>⭐ Key Takeaways</h2>
+        <ul>
+          <li><b>Design first:</b> measure the biped in <b>head units</b> (≈7.5 realistic, 8 heroic) and always pass the <b>silhouette test</b>.</li>
+          <li><b>Topology matters:</b> build with even <b>quads</b> and put <b>edge loops at joints</b> so the body bends without pinching.</li>
+          <li><b>Texturing:</b> <b>UV unwrap</b> to flatten the surface, then paint <b>PBR maps</b> — base colour, normal, roughness, metallic.</li>
+          <li><b>Rigging:</b> a <b>skeleton</b> + <b>weight painting</b> drives the mesh; use <b>FK</b> to rotate joints and <b>IK</b> to place the hand/foot.</li>
+          <li><b>Optimization:</b> respect the <b>poly budget</b>, ship <b>LODs</b>, and <b>bake</b> high-poly detail into normal maps for cheap richness.</li>
+          <li><b>The pipeline:</b> Design → Model → Texture → Rig → Optimize. Each stage assumes the previous one was done well.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>ADP CS · Semester IV · Game Development · Building Humanoids for 3D Games · Prepared by Sir Tahir</footer>
+  </main>
+</div>
+
+<script>
+/* ---------- sidebar active highlight ---------- */
+const links=[...document.querySelectorAll('#nav a')];
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.toggle('active', l.getAttribute('href')==='#'+e.target.id));
+}})},{rootMargin:'-25% 0px -65% 0px'});
+document.querySelectorAll('section,#objectives').forEach(s=>obs.observe(s));
+
+/* ---------- canvas helper ---------- */
+function setup(cv, h){
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||cv.parentElement.clientWidth-28;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w,h};
+}
+
+/* ============================================================
+   ANIM 1 — PROPORTIONS
+============================================================ */
+(function(){
+  const cv=document.getElementById('cv1');
+  const heads=document.getElementById('c1heads');
+  const read=document.getElementById('read1');
+  let sil=false, W,H,ctx;
+  function fit(){({ctx,w:W,h:H}=setup(cv,360));draw();}
+  function typeOf(n){
+    if(n<6) return 'Chibi / Cartoon';
+    if(n<7.25) return 'Stylised';
+    if(n<7.75) return 'Realistic';
+    if(n<8.25) return 'Heroic';
+    return 'Idealised / Fashion';
+  }
+  function draw(){
+    const n=parseFloat(heads.value);
+    ctx.clearRect(0,0,W,H);
+    const top=24, bottom=H-20, figH=bottom-top, u=figH/n, cx=W/2;
+    /* guide lines */
+    ctx.strokeStyle='#d9d2f4'; ctx.fillStyle='#9a93bd'; ctx.font='12px Inter'; ctx.lineWidth=1;
+    for(let i=0;i<=Math.ceil(n);i++){
+      const y=top+i*u; if(y>bottom+1)break;
+      ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(46,y); ctx.lineTo(W-20,y); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillText(i,26,y+4);
+    }
+    /* landmark mapper: canonical 8-head f (1..8) -> y, head fixed 1u, body scaled to (n-1)u */
+    const headBottom=top+u;
+    const L=f=>headBottom+(f-1)*((n-1)/7)*u;
+    const col=sil?'#1d1b33':'#7c3aed';
+    const col2=sil?'#1d1b33':'#a78bfa';
+    /* head */
+    const hr=u*0.40;
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,top+u*0.5,hr,0,7); ctx.fill();
+    /* neck */
+    ctx.strokeStyle=col; ctx.lineCap='round';
+    ctx.lineWidth=u*0.18; ctx.beginPath(); ctx.moveTo(cx,top+u*0.9); ctx.lineTo(cx,L(1.45)); ctx.stroke();
+    /* torso (shoulder->hip) as tapered shape */
+    const shY=L(1.45), hipY=L(4), shW=u*0.92, hipW=u*0.62;
+    ctx.fillStyle=col2;
+    ctx.beginPath();
+    ctx.moveTo(cx-shW,shY); ctx.lineTo(cx+shW,shY);
+    ctx.lineTo(cx+hipW,hipY); ctx.lineTo(cx-hipW,hipY); ctx.closePath(); ctx.fill();
+    /* arms */
+    ctx.strokeStyle=col; ctx.lineWidth=u*0.22;
+    [-1,1].forEach(s=>{
+      ctx.beginPath();
+      ctx.moveTo(cx+s*shW*0.92, shY+u*0.1);
+      ctx.lineTo(cx+s*(shW+u*0.18), L(3));      // elbow
+      ctx.lineTo(cx+s*(hipW+u*0.30), L(4.05));  // wrist
+      ctx.stroke();
+    });
+    /* legs */
+    ctx.lineWidth=u*0.26;
+    [-1,1].forEach(s=>{
+      ctx.beginPath();
+      ctx.moveTo(cx+s*hipW*0.55, hipY);
+      ctx.lineTo(cx+s*hipW*0.75, L(6));     // knee
+      ctx.lineTo(cx+s*hipW*0.80, L(7.85));  // ankle
+      ctx.stroke();
+      /* foot */
+      ctx.lineWidth=u*0.16;
+      ctx.beginPath(); ctx.moveTo(cx+s*hipW*0.80,L(7.85)); ctx.lineTo(cx+s*hipW*0.80+s*u*0.35,L(8)); ctx.stroke();
+      ctx.lineWidth=u*0.26;
+    });
+    read.textContent=n+' heads — '+typeOf(n);
+  }
+  heads.addEventListener('input',draw);
+  document.getElementById('c1sil').addEventListener('click',()=>{sil=!sil;draw();});
+  document.getElementById('c1reset').addEventListener('click',()=>{heads.value=8;sil=false;draw();});
+  window.addEventListener('resize',fit); fit();
+})();
+
+/* ============================================================
+   ANIM 2 — TOPOLOGY: bending tube
+============================================================ */
+(function(){
+  const cv=document.getElementById('cv2');
+  const loopsI=document.getElementById('c2loops');
+  const bendI=document.getElementById('c2bend');
+  const read=document.getElementById('read2');
+  let W,H,ctx;
+  function fit(){({ctx,w:W,h:H}=setup(cv,320));draw();}
+  function draw(){
+    const loops=parseInt(loopsI.value);
+    const bendDeg=parseInt(bendI.value);
+    const bend=bendDeg*Math.PI/180;
+    ctx.clearRect(0,0,W,H);
+    const r=30;                       // tube radius
+    const arcLen=Math.min(W*0.62, 360);
+    const segLen=arcLen/loops;
+    const turn=bend/loops;            // turn per segment
+    /* start so it sits nicely */
+    let x=W*0.30, y=H*0.30, ang=Math.PI*0.18; // initial direction
+    const centre=[{x,y}];
+    for(let i=0;i<loops;i++){ x+=Math.cos(ang)*segLen; y+=Math.sin(ang)*segLen; ang+=turn; centre.push({x,y}); }
+    /* offset outlines */
+    const outer=[],inner=[];
+    for(let i=0;i<centre.length;i++){
+      let a;
+      if(i===0) a=Math.atan2(centre[1].y-centre[0].y,centre[1].x-centre[0].x);
+      else if(i===centre.length-1) a=Math.atan2(centre[i].y-centre[i-1].y,centre[i].x-centre[i-1].x);
+      else a=Math.atan2(centre[i+1].y-centre[i-1].y,centre[i+1].x-centre[i-1].x);
+      const nx=Math.cos(a-Math.PI/2), ny=Math.sin(a-Math.PI/2);
+      outer.push({x:centre[i].x+nx*r,y:centre[i].y+ny*r});
+      inner.push({x:centre[i].x-nx*r,y:centre[i].y-ny*r});
+    }
+    /* pinch test: too sharp a turn per segment OR few loops at big bend */
+    const pinch = turn>0.42 || (bendDeg>30 && loops<4);
+    /* fill tube */
+    ctx.beginPath();
+    outer.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+    for(let i=inner.length-1;i>=0;i--) ctx.lineTo(inner[i].x,inner[i].y);
+    ctx.closePath();
+    ctx.fillStyle=pinch?'#fde4ec':'#e6fbf6'; ctx.fill();
+    /* edge loops (rings) */
+    ctx.lineWidth=2; ctx.strokeStyle=pinch?'#e11d8f':'#0ea5a4';
+    for(let i=0;i<centre.length;i++){ ctx.beginPath(); ctx.moveTo(outer[i].x,outer[i].y); ctx.lineTo(inner[i].x,inner[i].y); ctx.stroke(); }
+    /* quad segments along length */
+    ctx.beginPath();
+    outer.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    ctx.beginPath();
+    inner.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    /* highlight inner edge red if pinching */
+    if(pinch){
+      ctx.strokeStyle='#e11d8f'; ctx.lineWidth=3.5;
+      ctx.beginPath(); inner.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    }
+    /* joint marker */
+    const mid=centre[Math.round(loops/2)];
+    ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.arc(mid.x,mid.y,5,0,7); ctx.fill();
+    ctx.fillStyle='#5d5a7a'; ctx.font='13px Inter'; ctx.fillText('elbow joint',mid.x-26,mid.y-12);
+    read.textContent='loops: '+loops+' · bend: '+bendDeg+'° · deformation: '+(pinch?'PINCHING ✗':'smooth ✓');
+  }
+  loopsI.addEventListener('input',draw);
+  bendI.addEventListener('input',draw);
+  document.getElementById('c2reset').addEventListener('click',()=>{loopsI.value=3;bendI.value=90;draw();});
+  window.addEventListener('resize',fit); fit();
+})();
+
+/* ============================================================
+   ANIM 3 — PBR MAPS on a head/sphere
+============================================================ */
+(function(){
+  const cv=document.getElementById('cv3');
+  const base=document.getElementById('c3base'),
+        normal=document.getElementById('c3normal'),
+        gloss=document.getElementById('c3rough'),
+        metal=document.getElementById('c3metal'),
+        lightI=document.getElementById('c3light');
+  const read=document.getElementById('read3');
+  let W,H,ctx, bumps=[];
+  function makeBumps(){ bumps=[]; for(let i=0;i<90;i++){ const a=Math.random()*7, rr=Math.random(); bumps.push({a,rr,s:2+Math.random()*3}); } }
+  function fit(){({ctx,w:W,h:H}=setup(cv,340)); if(!bumps.length)makeBumps(); draw();}
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const cx=W/2, cy=H/2, R=Math.min(W,H)*0.34;
+    const la=parseFloat(lightI.value)*Math.PI/180;
+    const lx=Math.cos(la), ly=Math.sin(la);
+    /* base sphere shading */
+    const skin = metal.checked ? '#c9ced6' : '#e8b48f';
+    const dark = metal.checked ? '#5b626d' : '#9c6b4d';
+    const g=ctx.createRadialGradient(cx+lx*R*0.5, cy+ly*R*0.5, R*0.1, cx,cy,R);
+    if(base.checked){ g.addColorStop(0, metal.checked?'#eef1f5':'#f7d6bd'); g.addColorStop(0.7,skin); g.addColorStop(1,dark); }
+    else { g.addColorStop(0,'#d8d8e0'); g.addColorStop(1,'#9a9aa8'); }
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.clip();
+    ctx.fillStyle=g; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+    /* normal map bumps */
+    if(normal.checked){
+      bumps.forEach(b=>{
+        const px=cx+Math.cos(b.a)*b.rr*R*0.95, py=cy+Math.sin(b.a)*b.rr*R*0.95;
+        const hx=px+lx*b.s, hy=py+ly*b.s, sx=px-lx*b.s, sy=py-ly*b.s;
+        ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(hx,hy,b.s,0,7); ctx.fill();
+        ctx.fillStyle='rgba(60,30,10,0.35)'; ctx.beginPath(); ctx.arc(sx,sy,b.s,0,7); ctx.fill();
+      });
+    }
+    /* specular highlight: gloss => tight & bright, else broad & soft */
+    const hlx=cx+lx*R*0.55, hly=cy+ly*R*0.55;
+    const spR = gloss.checked ? R*0.20 : R*0.55;
+    const spA = gloss.checked ? 0.95 : 0.30;
+    const sg=ctx.createRadialGradient(hlx,hly,0,hlx,hly,spR);
+    const tint = metal.checked ? '255,240,205' : '255,255,255';
+    sg.addColorStop(0,'rgba('+tint+','+spA+')'); sg.addColorStop(1,'rgba('+tint+',0)');
+    ctx.fillStyle=sg; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+    /* metallic rim light */
+    if(metal.checked){
+      ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=4;
+      ctx.beginPath(); ctx.arc(cx,cy,R-2,la+1.6,la+3.0); ctx.stroke();
+    }
+    ctx.restore();
+    /* outline */
+    ctx.strokeStyle='#cabfe8'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
+    /* light icon */
+    ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(cx+lx*(R+34), cy+ly*(R+34), 9,0,7); ctx.fill();
+    ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1.5;
+    for(let k=0;k<8;k++){const aa=k/8*7; ctx.beginPath(); ctx.moveTo(cx+lx*(R+34)+Math.cos(aa)*12, cy+ly*(R+34)+Math.sin(aa)*12); ctx.lineTo(cx+lx*(R+34)+Math.cos(aa)*17, cy+ly*(R+34)+Math.sin(aa)*17); ctx.stroke();}
+    /* readout */
+    const on=[]; if(base.checked)on.push('Base'); if(normal.checked)on.push('Normal'); if(gloss.checked)on.push('Glossy'); if(metal.checked)on.push('Metallic');
+    read.textContent='maps on: '+(on.join(' + ')||'none');
+  }
+  [base,normal,gloss,metal,lightI].forEach(el=>el.addEventListener('input',draw));
+  window.addEventListener('resize',fit); fit();
+})();
+
+/* ============================================================
+   ANIM 4 — RIGGING: IK / FK arm
+============================================================ */
+(function(){
+  const cv=document.getElementById('cv4');
+  const modeBtn=document.getElementById('c4mode');
+  const shI=document.getElementById('c4sh'), elI=document.getElementById('c4el');
+  const read=document.getElementById('read4');
+  let W,H,ctx, ik=true, target={x:0,y:0}, dragging=false;
+  const L1=95, L2=85;
+  function fit(){({ctx,w:W,h:H}=setup(cv,340)); if(target.x===0){target.x=W/2+60;target.y=H/2+40;} draw();}
+  function shoulder(){ return {x:W/2-30, y:H*0.32}; }
+  function solveIK(){
+    const s=shoulder();
+    let dx=target.x-s.x, dy=target.y-s.y;
+    let d=Math.hypot(dx,dy); d=Math.max(Math.abs(L1-L2)+1, Math.min(L1+L2-1, d));
+    const base=Math.atan2(dy,dx);
+    const ca=(L1*L1+d*d-L2*L2)/(2*L1*d);
+    const a1=base - Math.acos(Math.max(-1,Math.min(1,ca)));
+    const elbow={x:s.x+Math.cos(a1)*L1, y:s.y+Math.sin(a1)*L1};
+    const dir=Math.atan2((s.y+Math.sin(a1)*L1)-target.y,(s.x+Math.cos(a1)*L1)-target.x);
+    const hand={x:elbow.x+Math.cos(Math.atan2(target.y-elbow.y,target.x-elbow.x))*L2,
+                y:elbow.y+Math.sin(Math.atan2(target.y-elbow.y,target.x-elbow.x))*L2};
+    return {s,elbow,hand,a1};
+  }
+  function solveFK(){
+    const s=shoulder();
+    const a1=(parseFloat(shI.value))*Math.PI/180;
+    const a2=a1+(parseFloat(elI.value))*Math.PI/180;
+    const elbow={x:s.x+Math.cos(a1)*L1, y:s.y+Math.sin(a1)*L1};
+    const hand={x:elbow.x+Math.cos(a2)*L2, y:elbow.y+Math.sin(a2)*L2};
+    return {s,elbow,hand,a1,a2};
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const r = ik?solveIK():solveFK();
+    /* skin capsule */
+    ctx.lineCap='round';
+    ctx.strokeStyle='#efe6ff'; ctx.lineWidth=40;
+    ctx.beginPath(); ctx.moveTo(r.s.x,r.s.y); ctx.lineTo(r.elbow.x,r.elbow.y); ctx.lineTo(r.hand.x,r.hand.y); ctx.stroke();
+    /* weight-paint glow at elbow */
+    const wg=ctx.createRadialGradient(r.elbow.x,r.elbow.y,4,r.elbow.x,r.elbow.y,44);
+    wg.addColorStop(0,'rgba(225,29,143,0.45)'); wg.addColorStop(1,'rgba(14,165,164,0)');
+    ctx.fillStyle=wg; ctx.beginPath(); ctx.arc(r.elbow.x,r.elbow.y,44,0,7); ctx.fill();
+    /* bones */
+    ctx.strokeStyle='#7c3aed'; ctx.lineWidth=6;
+    ctx.beginPath(); ctx.moveTo(r.s.x,r.s.y); ctx.lineTo(r.elbow.x,r.elbow.y); ctx.lineTo(r.hand.x,r.hand.y); ctx.stroke();
+    /* joints */
+    [[r.s,'shoulder','#0ea5a4'],[r.elbow,'elbow','#0ea5a4']].forEach(([p,name,c])=>{
+      ctx.fillStyle=c; ctx.beginPath(); ctx.arc(p.x,p.y,8,0,7); ctx.fill();
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.x,p.y,3,0,7); ctx.fill();
+    });
+    /* hand / target */
+    ctx.fillStyle='#f59e0b'; ctx.beginPath(); ctx.arc(r.hand.x,r.hand.y,11,0,7); ctx.fill();
+    ctx.strokeStyle='#b45309'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(r.hand.x,r.hand.y,11,0,7); ctx.stroke();
+    if(ik){
+      ctx.setLineDash([4,4]); ctx.strokeStyle='#b45309'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(target.x,target.y,16,0,7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    /* labels */
+    ctx.fillStyle='#5d5a7a'; ctx.font='13px Inter';
+    ctx.fillText('shoulder', r.s.x-58, r.s.y+4);
+    ctx.fillText('hand', r.hand.x+14, r.hand.y+4);
+    const shA=Math.round((r.a1)*180/Math.PI);
+    read.textContent=(ik?'IK mode · drag the orange hand':'FK mode · use the sliders')+' · reach='+Math.round(Math.hypot(r.hand.x-r.s.x,r.hand.y-r.s.y))+'px';
+  }
+  /* dragging */
+  function pos(e){ const rect=cv.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; return {x:t.clientX-rect.left, y:t.clientY-rect.top}; }
+  cv.addEventListener('mousedown',e=>{ if(!ik)return; dragging=true; target=pos(e); draw(); });
+  cv.addEventListener('mousemove',e=>{ if(dragging){ target=pos(e); draw(); } });
+  window.addEventListener('mouseup',()=>dragging=false);
+  cv.addEventListener('touchstart',e=>{ if(!ik)return; dragging=true; target=pos(e); draw(); e.preventDefault(); },{passive:false});
+  cv.addEventListener('touchmove',e=>{ if(dragging){ target=pos(e); draw(); e.preventDefault(); } },{passive:false});
+  window.addEventListener('touchend',()=>dragging=false);
+  modeBtn.addEventListener('click',()=>{
+    ik=!ik;
+    modeBtn.textContent= ik?'Mode: IK (drag the hand)':'Mode: FK (use sliders)';
+    shI.disabled=ik; elI.disabled=ik; draw();
+  });
+  shI.addEventListener('input',draw); elI.addEventListener('input',draw);
+  document.getElementById('c4reset').addEventListener('click',()=>{ ik=true; modeBtn.textContent='Mode: IK (drag the hand)'; shI.disabled=true; elI.disabled=true; shI.value=20; elI.value=60; target={x:W/2+60,y:H/2+40}; draw(); });
+  window.addEventListener('resize',fit); fit();
+})();
+
+/* ============================================================
+   ANIM 5 — OPTIMIZATION: LOD by distance
+============================================================ */
+(function(){
+  const cv=document.getElementById('cv5');
+  const distI=document.getElementById('c5dist');
+  const bake=document.getElementById('c5bake');
+  const read=document.getElementById('read5');
+  let W,H,ctx;
+  function fit(){({ctx,w:W,h:H}=setup(cv,340));draw();}
+  function lodOf(d){
+    if(d<3) return {lvl:0,tris:28000,grid:14,label:'LOD0'};
+    if(d<6) return {lvl:1,tris:8000,grid:24,label:'LOD1'};
+    if(d<8.5) return {lvl:2,tris:2000,grid:40,label:'LOD2'};
+    return {lvl:3,tris:200,grid:0,label:'LOD3 / billboard'};
+  }
+  function body(cx,cy,sc){
+    /* ellipses: [x,y,rx,ry] relative units * sc, centred at cx,cy */
+    return [
+      [cx, cy-58*sc, 17*sc, 20*sc],   // head
+      [cx, cy-12*sc, 26*sc, 34*sc],   // torso
+      [cx-30*sc, cy-14*sc, 9*sc, 30*sc], // left arm
+      [cx+30*sc, cy-14*sc, 9*sc, 30*sc], // right arm
+      [cx-13*sc, cy+50*sc, 10*sc, 40*sc],// left leg
+      [cx+13*sc, cy+50*sc, 10*sc, 40*sc] // right leg
+    ];
+  }
+  function inside(px,py,parts){
+    for(const [x,y,rx,ry] of parts){ const dx=(px-x)/rx, dy=(py-y)/ry; if(dx*dx+dy*dy<=1) return true; }
+    return false;
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const d=parseFloat(distI.value);
+    const lod=lodOf(d);
+    const sc=Math.max(0.35, 1.5/d);        // shrink with distance
+    const cx=W/2, cy=H*0.50;
+    const parts=body(cx,cy,sc);
+    /* fill silhouette */
+    ctx.fillStyle= bake.checked? '#ead9ff' : '#e9e6f2';
+    parts.forEach(([x,y,rx,ry])=>{ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,7); ctx.fill(); });
+    /* baked-detail shading hint */
+    if(bake.checked){
+      parts.forEach(([x,y,rx,ry])=>{
+        const g=ctx.createRadialGradient(x-rx*0.3,y-ry*0.3,1,x,y,Math.max(rx,ry));
+        g.addColorStop(0,'rgba(255,255,255,0.6)'); g.addColorStop(1,'rgba(124,58,237,0.12)');
+        ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,7); ctx.fill();
+      });
+    }
+    /* wireframe triangle overlay (density = LOD) */
+    if(lod.grid>0){
+      const step=lod.grid;
+      ctx.strokeStyle='rgba(124,58,237,0.55)'; ctx.lineWidth=0.8;
+      const minx=cx-90*sc, maxx=cx+90*sc, miny=cy-90*sc, maxy=cy+100*sc;
+      for(let gy=miny; gy<maxy; gy+=step){
+        for(let gx=minx; gx<maxx; gx+=step){
+          /* triangle 1 */
+          const a=[gx,gy],b=[gx+step,gy],c=[gx,gy+step],e=[gx+step,gy+step];
+          if(inside((a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,parts)){
+            ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(c[0],c[1]); ctx.closePath(); ctx.stroke();
+          }
+          if(inside((b[0]+c[0]+e[0])/3,(b[1]+c[1]+e[1])/3,parts)){
+            ctx.beginPath(); ctx.moveTo(b[0],b[1]); ctx.lineTo(e[0],e[1]); ctx.lineTo(c[0],c[1]); ctx.closePath(); ctx.stroke();
+          }
+        }
+      }
+    } else {
+      /* billboard: flat quad */
+      ctx.strokeStyle='rgba(124,58,237,0.7)'; ctx.lineWidth=1.2;
+      ctx.strokeRect(cx-26*sc,cy-80*sc,52*sc,170*sc);
+      ctx.fillStyle='#9a93bd'; ctx.font='11px Inter'; ctx.fillText('flat image',cx-24*sc,cy);
+    }
+    /* outline parts */
+    ctx.strokeStyle='#7c3aed'; ctx.lineWidth=1.4;
+    parts.forEach(([x,y,rx,ry])=>{ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,7); ctx.stroke(); });
+    /* distance ground markers */
+    ctx.strokeStyle='#d9d2f4'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(20,cy+95*sc); ctx.lineTo(W-20,cy+95*sc); ctx.stroke(); ctx.setLineDash([]);
+    /* cost bar */
+    const maxT=28000, frac=lod.tris/maxT;
+    ctx.fillStyle='#eee'; ctx.fillRect(20,18,160,12);
+    ctx.fillStyle= frac>0.5?'#e11d8f': frac>0.15?'#f59e0b':'#0ea5a4';
+    ctx.fillRect(20,18,160*frac,12);
+    ctx.fillStyle='#5d5a7a'; ctx.font='12px Inter'; ctx.fillText('GPU cost',186,28);
+
+    read.textContent='distance: '+d.toFixed(1)+' · '+lod.label+' · ~'+lod.tris.toLocaleString()+' triangles'+(bake.checked?' · baked detail ✓':'');
+  }
+  distI.addEventListener('input',draw);
+  bake.addEventListener('input',draw);
+  document.getElementById('c5reset').addEventListener('click',()=>{distI.value=1.5;bake.checked=true;draw();});
+  window.addEventListener('resize',fit); fit();
+})();
+</script>
+</body>
+</html>

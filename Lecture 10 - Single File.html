@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FPS Prototype Lecture: Zombie Apartment</title>
+  <style>
+:root {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f3f7fb;
+  --text: #17202f;
+  --muted: #4f5d72;
+  --line: #cfd8e5;
+  --accent: #e94d2f;
+  --accent-2: #087f5b;
+  --warning: #b7791f;
+  --danger: #c92a2a;
+  --shadow: 0 16px 36px rgba(23, 32, 47, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px clamp(18px, 4vw, 48px);
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+}
+
+.brand-mark {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 4px var(--bg), 0 0 18px rgba(233, 77, 47, 0.32);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nav a {
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.nav a:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.hero {
+  position: relative;
+  min-height: 92vh;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  padding: 96px clamp(20px, 5vw, 72px) 70px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  perspective: 800px;
+  background:
+    radial-gradient(circle at 52% 48%, rgba(233, 77, 47, 0.2), transparent 18%),
+    linear-gradient(180deg, #ffffff 0%, #eef5fb 52%, #ffffff 100%);
+}
+
+.hall {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+}
+
+.hall-left,
+.hall-right {
+  width: 42vw;
+  height: 100vh;
+  background: repeating-linear-gradient(90deg, #dfe7f0 0 22px, #cbd7e4 22px 24px);
+  opacity: 0.86;
+}
+
+.hall-left {
+  transform: translate(-94%, -50%) rotateY(62deg);
+}
+
+.hall-right {
+  transform: translate(-6%, -50%) rotateY(-62deg);
+}
+
+.hall-ceiling,
+.hall-floor {
+  width: 100vw;
+  height: 44vh;
+  background: repeating-linear-gradient(0deg, #dde7f0 0 28px, #cad6e4 28px 30px);
+  opacity: 0.76;
+}
+
+.hall-ceiling {
+  transform: translate(-50%, -122%) rotateX(-70deg);
+}
+
+.hall-floor {
+  transform: translate(-50%, 24%) rotateX(70deg);
+}
+
+.door {
+  position: absolute;
+  width: 88px;
+  height: 190px;
+  bottom: 22vh;
+  background: #f8fbff;
+  border: 3px solid #6b7890;
+  box-shadow: inset 0 0 28px rgba(23, 32, 47, 0.2);
+}
+
+.door-a {
+  left: 16vw;
+  transform: skewY(9deg);
+}
+
+.door-b {
+  right: 15vw;
+  transform: skewY(-9deg);
+}
+
+.door-c {
+  left: 50%;
+  bottom: 29vh;
+  width: 70px;
+  height: 150px;
+  transform: translateX(-50%) scale(0.78);
+}
+
+.zombie-silhouette {
+  position: absolute;
+  left: 50%;
+  bottom: 28vh;
+  width: 72px;
+  height: 140px;
+  transform: translateX(-50%);
+  background: linear-gradient(#2f6f55 0 22%, #1f352b 22%);
+  border-radius: 40px 40px 20px 20px;
+  filter: drop-shadow(0 0 25px rgba(61, 209, 163, 0.32));
+  animation: shamble 3.4s ease-in-out infinite;
+}
+
+.zombie-silhouette::before,
+.zombie-silhouette::after {
+  content: "";
+  position: absolute;
+  top: 54px;
+  width: 28px;
+  height: 80px;
+  background: #1f352b;
+  border-radius: 18px;
+}
+
+.zombie-silhouette::before {
+  left: -18px;
+  transform: rotate(18deg);
+}
+
+.zombie-silhouette::after {
+  right: -18px;
+  transform: rotate(-22deg);
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgba(23, 32, 47, 0.78);
+  border-radius: 50%;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(23, 32, 47, 0.76);
+}
+
+.crosshair::before {
+  left: 34px;
+  top: -18px;
+  width: 2px;
+  height: 108px;
+}
+
+.crosshair::after {
+  left: -18px;
+  top: 34px;
+  width: 108px;
+  height: 2px;
+}
+
+.muzzle-flash {
+  position: absolute;
+  left: 50%;
+  bottom: 9vh;
+  width: 22vw;
+  height: 22vw;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(255, 232, 126, 0.95), rgba(240, 95, 66, 0.48) 28%, transparent 62%);
+  opacity: 0;
+  animation: flash 2.2s infinite;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 860px;
+}
+
+.kicker,
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--accent-2);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  max-width: 920px;
+  margin: 0;
+  font-size: clamp(2.15rem, 5vw, 5.1rem);
+  line-height: 1;
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3vw, 3rem);
+  line-height: 1.12;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 1.25rem;
+  line-height: 1.24;
+}
+
+h4 {
+  margin: 0 0 6px;
+}
+
+.hero-copy p:not(.kicker) {
+  max-width: 760px;
+  color: #243044;
+  font-size: 1.08rem;
+}
+
+.hero-actions,
+.hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.button.ghost {
+  background: #ffffff;
+}
+
+.band {
+  padding: 78px clamp(18px, 5vw, 72px);
+  border-bottom: 1px solid var(--line);
+}
+
+.section-head {
+  max-width: 920px;
+  margin-bottom: 34px;
+}
+
+.section-head p:not(.eyebrow) {
+  color: var(--muted);
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.timeline article,
+.lesson-block,
+.tool-panel,
+.hud,
+.quiz article {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.timeline article {
+  padding: 18px;
+}
+
+.timeline span {
+  color: var(--accent);
+  font-weight: 900;
+}
+
+.timeline p,
+.lesson-block p,
+.tool-panel p,
+.quiz-result {
+  color: var(--muted);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.35fr);
+  gap: clamp(24px, 5vw, 70px);
+  align-items: start;
+}
+
+.sticky-head {
+  position: sticky;
+  top: 92px;
+}
+
+.content-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.lesson-block {
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.plain-list,
+.number-list {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+.plain-list li,
+.number-list li {
+  margin: 8px 0;
+}
+
+.loop-diagram {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(90px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.loop-diagram span {
+  position: relative;
+  display: grid;
+  min-height: 72px;
+  place-items: center;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 800;
+  animation: pulseStep 3s infinite;
+}
+
+.loop-diagram span:nth-child(2) { animation-delay: 0.2s; }
+.loop-diagram span:nth-child(3) { animation-delay: 0.4s; }
+.loop-diagram span:nth-child(4) { animation-delay: 0.6s; }
+.loop-diagram span:nth-child(5) { animation-delay: 0.8s; }
+.loop-diagram span:nth-child(6) { animation-delay: 1s; }
+
+.compare-grid,
+.example-grid,
+.check-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.compare-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.compare-grid div {
+  padding: 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.state-machine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.state {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.state.active {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #07110d;
+  font-weight: 800;
+}
+
+.callout {
+  padding: 14px;
+  background: rgba(61, 209, 163, 0.1);
+  border: 1px solid rgba(61, 209, 163, 0.35);
+  border-radius: 8px;
+}
+
+.example-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tool-panel {
+  padding: 18px;
+}
+
+.tool-panel.wide {
+  grid-column: 1 / -1;
+}
+
+.panel-title {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+canvas {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+  background: #0c0f14;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.readout {
+  margin-top: 10px;
+  color: var(--accent-2);
+  font-weight: 800;
+}
+
+.tool-panel label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.metrics div {
+  padding: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.metrics span {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+
+.metrics small {
+  color: var(--muted);
+}
+
+pre {
+  margin: 0;
+  overflow: auto;
+  padding: 18px;
+  background: #17202f;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #d9f7e9;
+}
+
+.lab-band {
+  background: #f6f9fc;
+}
+
+.controls-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: -12px 0 18px;
+  padding: 16px;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.controls-card div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--text);
+}
+
+.keycap {
+  display: inline-flex;
+  min-width: 34px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  background: #17202f;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.18);
+}
+
+.game-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.hud {
+  padding: 18px;
+}
+
+.hud-tip {
+  margin: 16px 0 0;
+  padding: 12px;
+  color: #243044;
+  background: #fff4d6;
+  border: 1px solid #e9c46a;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.hud-row span {
+  color: var(--muted);
+}
+
+.hud-row strong {
+  text-align: right;
+}
+
+.check-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.check-grid label {
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.quiz {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.quiz article {
+  padding: 18px;
+}
+
+.quiz button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 10px;
+  text-align: left;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.quiz button.correct {
+  border-color: var(--accent-2);
+  background: rgba(61, 209, 163, 0.14);
+}
+
+.quiz button.incorrect {
+  border-color: var(--danger);
+  background: rgba(216, 59, 69, 0.14);
+}
+
+.quiz-result {
+  margin-top: 20px;
+  font-weight: 800;
+}
+
+.footer {
+  padding: 28px clamp(18px, 5vw, 72px);
+  color: var(--muted);
+}
+
+@keyframes shamble {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+  45% { transform: translateX(-52%) translateY(12px) scale(1.08); }
+  70% { transform: translateX(-47%) translateY(4px) scale(1.04); }
+}
+
+@keyframes flash {
+  0%, 72%, 100% { opacity: 0; transform: translateX(-50%) scale(0.4); }
+  74% { opacity: 1; transform: translateX(-50%) scale(1); }
+  77% { opacity: 0; transform: translateX(-50%) scale(0.55); }
+}
+
+@keyframes pulseStep {
+  0%, 100% { border-color: var(--line); transform: translateY(0); }
+  18% { border-color: var(--accent); transform: translateY(-4px); }
+}
+
+@media (max-width: 980px) {
+  .timeline,
+  .quiz {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .split,
+  .game-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .controls-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sticky-head {
+    position: static;
+  }
+
+  .loop-diagram {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .hero {
+    min-height: 88vh;
+  }
+
+  .timeline,
+  .example-grid,
+  .quiz,
+  .compare-grid,
+  .check-grid,
+  .metrics,
+  .controls-card {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-title {
+    display: block;
+  }
+
+  .loop-diagram {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#hero" aria-label="FPS lecture home">
+      <span class="brand-mark"></span>
+      FPS Prototype Lecture
+    </a>
+    <nav class="nav" aria-label="Lecture sections">
+      <a href="#theory">Theory</a>
+      <a href="#examples">Practical</a>
+      <a href="#mini-lab">Mini Lab</a>
+      <a href="#quiz">Quiz</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="hero" class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hall hall-left"></div>
+        <div class="hall hall-right"></div>
+        <div class="hall hall-ceiling"></div>
+        <div class="hall hall-floor"></div>
+        <div class="door door-a"></div>
+        <div class="door door-b"></div>
+        <div class="door door-c"></div>
+        <div class="muzzle-flash"></div>
+        <div class="zombie-silhouette"></div>
+        <div class="crosshair"></div>
+      </div>
+      <div class="hero-copy">
+        <p class="kicker">Game Design and Development</p>
+        <h1>3D First Person Shooter Prototype: Clear a Zombie-Infested Apartment</h1>
+        <p>
+          A complete lecture on planning, designing, prototyping, and tuning a small FPS level, with animated theory,
+          practical code ideas, and a browser mini-lab for combat, enemy AI, and level flow.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#mini-lab">Start Mini Lab</a>
+          <a class="button ghost" href="#lecture-map">View Lecture Map</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="lecture-map" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Learning path</p>
+        <h2>What this lecture covers</h2>
+      </div>
+      <div class="timeline">
+        <article>
+          <span>01</span>
+          <h3>Prototype Goal</h3>
+          <p>Define the apartment-clearing fantasy, win condition, failure state, and playable scope.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Core FPS Systems</h3>
+          <p>Player camera, movement, aiming, shooting, hit detection, health, UI, and feedback.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Zombie Encounter Design</h3>
+          <p>Enemy states, perception, navigation, attack range, spawning, difficulty, and pacing.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h3>Apartment Level Flow</h3>
+          <p>Room layout, readable routes, locked spaces, cover, chokepoints, lighting, and sound cues.</p>
+        </article>
+        <article>
+          <span>05</span>
+          <h3>Testing and Iteration</h3>
+          <p>Measure time to clear, ammo pressure, readability, performance, bugs, and player tension.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="theory" class="band split">
+      <div class="section-head sticky-head">
+        <p class="eyebrow">Theory</p>
+        <h2>The FPS prototype as a system</h2>
+        <p>
+          A prototype is not a smaller finished game. It is a focused experiment that proves whether the core loop works.
+          For this assignment, the experiment is: can a player move through an apartment, understand danger, shoot zombies,
+          survive pressure, and know when the apartment is clear?
+        </p>
+      </div>
+      <div class="content-stack">
+        <article class="lesson-block">
+          <h3>1. Core game loop</h3>
+          <p>
+            The loop is the repeated action pattern that defines the game: explore a room, detect threat, aim, shoot,
+            reload or reposition, collect resources, then move deeper into the apartment. Every system should support this
+            rhythm.
+          </p>
+          <div class="loop-diagram" aria-label="Core loop diagram">
+            <span>Explore</span>
+            <span>Detect</span>
+            <span>Aim</span>
+            <span>Shoot</span>
+            <span>Survive</span>
+            <span>Advance</span>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>2. First-person camera and control</h3>
+          <p>
+            In an FPS, the camera is the player body. Mouse or right-stick rotation changes view direction. Keyboard or
+            left-stick input moves the player relative to that direction. A good prototype must feel responsive before it
+            looks expensive.
+          </p>
+          <ul class="plain-list">
+            <li><strong>View yaw:</strong> rotates left and right around the vertical axis.</li>
+            <li><strong>View pitch:</strong> rotates up and down, usually clamped to avoid unnatural neck movement.</li>
+            <li><strong>Movement:</strong> uses forward, backward, strafe left, and strafe right vectors.</li>
+            <li><strong>Collision:</strong> prevents walking through walls, doors, props, and zombies.</li>
+          </ul>
+        </article>
+
+        <article class="lesson-block">
+          <h3>3. Shooting models</h3>
+          <p>
+            Most FPS prototypes start with hitscan shooting: when the player fires, a ray travels instantly from the camera
+            through the crosshair. If it intersects a zombie collider, damage is applied. Projectiles are slower simulated
+            objects and are better for grenades, rockets, or visible slow bullets.
+          </p>
+          <div class="compare-grid">
+            <div>
+              <h4>Hitscan</h4>
+              <p>Instant result, simple to prototype, ideal for pistols and rifles.</p>
+            </div>
+            <div>
+              <h4>Projectile</h4>
+              <p>Has travel time, arc, collision over time, and richer visual feedback.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>4. Zombie AI as a finite state machine</h3>
+          <p>
+            A finite state machine keeps enemy behavior understandable. Each zombie is in exactly one state, and events
+            move it to another state. For an apartment prototype, avoid complex AI until the basic states feel solid.
+          </p>
+          <div class="state-machine">
+            <button data-state="idle" class="state active">Idle</button>
+            <button data-state="patrol" class="state">Patrol</button>
+            <button data-state="chase" class="state">Chase</button>
+            <button data-state="attack" class="state">Attack</button>
+            <button data-state="dead" class="state">Dead</button>
+          </div>
+          <p id="stateDescription" class="callout">
+            Idle: the zombie waits, plays an ambient animation, and listens for the player.
+          </p>
+        </article>
+
+        <article class="lesson-block">
+          <h3>5. Apartment level design</h3>
+          <p>
+            An apartment is useful because it naturally creates rooms, corridors, doors, corners, and close-range tension.
+            Good layout teaches the player where to go without relying on text.
+          </p>
+          <ul class="plain-list">
+            <li><strong>Entrance:</strong> safe orientation space and first weapon check.</li>
+            <li><strong>Hallway:</strong> line-of-sight tension and sound from unseen rooms.</li>
+            <li><strong>Living room:</strong> wider fight area with furniture cover.</li>
+            <li><strong>Kitchen:</strong> tight corners, resource pickup, and short ambush.</li>
+            <li><strong>Bedroom:</strong> final cluster or named target zombie.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="examples" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Practical examples</p>
+        <h2>Prototype mechanics you can implement</h2>
+      </div>
+
+      <div class="example-grid">
+        <article class="tool-panel">
+          <div class="panel-title">
+            <h3>Raycast Aim Demo</h3>
+            <p>Drag the aim line and see which zombie would be hit first.</p>
+          </div>
+          <canvas id="rayCanvas" width="640" height="360" aria-label="Raycast aiming example"></canvas>
+          <div class="readout" id="rayReadout">Aim across the apartment map.</div>
+        </article>
+
+        <article class="tool-panel">
+          <div class="panel-title">
+            <h3>Weapon Tuning</h3>
+            <p>Adjust damage, fire rate, and reload time to see combat pressure.</p>
+          </div>
+          <label>Damage per shot <input id="damageInput" type="range" min="5" max="80" value="25"></label>
+          <label>Shots per second <input id="rateInput" type="range" min="1" max="10" value="4"></label>
+          <label>Reload seconds <input id="reloadInput" type="range" min="1" max="5" value="2"></label>
+          <div class="metrics">
+            <div><span id="dpsValue">100</span><small>DPS</small></div>
+            <div><span id="ttkValue">1.0s</span><small>Time to kill 100 HP</small></div>
+            <div><span id="pressureValue">Medium</span><small>Pressure</small></div>
+          </div>
+        </article>
+
+        <article class="tool-panel wide">
+          <div class="panel-title">
+            <h3>Code Pattern: FPS Shooting</h3>
+            <p>A practical hitscan structure for Unity, Unreal, or a custom engine.</p>
+          </div>
+          <pre><code>function fireWeapon(camera, range, damage) {
+  const ray = createRay(camera.position, camera.forward);
+  const hit = physics.raycast(ray, range);
+
+  if (!hit) return spawnImpactEffect(ray.end);
+
+  if (hit.target.hasComponent("ZombieHealth")) {
+    hit.target.health.takeDamage(damage);
+    spawnBloodImpact(hit.point, hit.normal);
+  } else {
+    spawnWallImpact(hit.point, hit.normal);
+  }
+
+  playSound("pistol-shot");
+  addCameraRecoil(0.8);
+}</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="mini-lab" class="band lab-band">
+      <div class="section-head">
+        <p class="eyebrow">Interactive mini lab</p>
+        <h2>Clear the apartment</h2>
+        <p>
+          This simplified browser lab demonstrates the same logic as a 3D FPS: movement, aiming, line-of-sight, zombie
+          chasing, zombie ranged attacks, ammo, reload, health, pickups, and a clear objective.
+        </p>
+      </div>
+      <div class="controls-card" aria-label="Game controls">
+        <div><span class="keycap">W</span><span class="keycap">S</span><strong>Move forward / backward</strong></div>
+        <div><span class="keycap">A</span><span class="keycap">D</span><strong>Turn left / right</strong></div>
+        <div><span class="keycap">Q</span><span class="keycap">E</span><strong>Strafe left / right</strong></div>
+        <div><span class="keycap">Space</span><span class="keycap">Click</span><strong>Shoot</strong></div>
+        <div><span class="keycap">R</span><strong>Reload</strong></div>
+        <div><span class="keycap">Esc</span><strong>Pause / resume</strong></div>
+      </div>
+      <div class="game-shell">
+        <canvas id="gameCanvas" width="900" height="560" aria-label="Top-down FPS prototype lab"></canvas>
+        <aside class="hud">
+          <div class="hud-row"><span>Health</span><strong id="healthHud">100</strong></div>
+          <div class="hud-row"><span>Ammo</span><strong id="ammoHud">8 / 28</strong></div>
+          <div class="hud-row"><span>Zombies</span><strong id="zombieHud">5</strong></div>
+          <div class="hud-row"><span>Status</span><strong id="statusHud">Clear rooms</strong></div>
+          <p class="hud-tip">Tip: keep moving sideways with Q/E. Green zombies chase, red-marked zombies can spit projectiles from range.</p>
+          <div class="hud-actions">
+            <button id="restartBtn" class="button primary" type="button">Restart</button>
+            <button id="pauseBtn" class="button ghost" type="button">Pause</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band split">
+      <div class="section-head sticky-head">
+        <p class="eyebrow">Production notes</p>
+        <h2>How to build the real prototype</h2>
+      </div>
+      <div class="content-stack">
+        <article class="lesson-block">
+          <h3>Recommended build order</h3>
+          <ol class="number-list">
+            <li>Block out the apartment with simple boxes: walls, floors, doors, furniture, and pickups.</li>
+            <li>Add player movement and camera controls before weapons.</li>
+            <li>Add one pistol with raycast shooting, recoil, muzzle flash, sound, and hit impact.</li>
+            <li>Add one zombie prefab with health, chase behavior, attack range, and death animation.</li>
+            <li>Add room triggers that count remaining zombies and unlock the next area.</li>
+            <li>Add UI for health, ammo, objective, reload prompt, and completion message.</li>
+            <li>Playtest repeatedly and tune enemy speed, ammo count, and room density.</li>
+          </ol>
+        </article>
+
+        <article class="lesson-block">
+          <h3>Feedback checklist</h3>
+          <p>
+            FPS games live or die on feedback. Every important action should be visible, audible, and readable under
+            pressure.
+          </p>
+          <div class="check-grid">
+            <label><input type="checkbox"> Muzzle flash when firing</label>
+            <label><input type="checkbox"> Hit marker or impact effect</label>
+            <label><input type="checkbox"> Zombie pain reaction</label>
+            <label><input type="checkbox"> Reload sound and animation</label>
+            <label><input type="checkbox"> Low health warning</label>
+            <label><input type="checkbox"> Objective completion cue</label>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>Common mistakes</h3>
+          <ul class="plain-list">
+            <li><strong>Too much content too early:</strong> one good room is better than five confusing rooms.</li>
+            <li><strong>Weak enemy readability:</strong> players need to know when a zombie sees them and when it attacks.</li>
+            <li><strong>No resource pressure:</strong> unlimited ammo removes tension unless the challenge is purely accuracy.</li>
+            <li><strong>Flat lighting:</strong> lighting should guide attention and signal danger without hiding everything.</li>
+            <li><strong>No testing metrics:</strong> track deaths, clear time, ammo left, and rooms where players get lost.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="quiz" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Review</p>
+        <h2>Quick knowledge check</h2>
+      </div>
+      <div class="quiz" id="quizBox">
+        <article>
+          <h3>Why use hitscan for the first weapon prototype?</h3>
+          <button data-correct="true">It is simple, instant, and easy to tune.</button>
+          <button>It automatically creates zombie AI.</button>
+          <button>It removes the need for collision.</button>
+        </article>
+        <article>
+          <h3>What is the best first goal for the apartment level?</h3>
+          <button>Build all final art assets first.</button>
+          <button data-correct="true">Create a playable blockout with clear movement and combat flow.</button>
+          <button>Add as many rooms as possible.</button>
+        </article>
+        <article>
+          <h3>Which zombie AI state usually follows player detection?</h3>
+          <button>Dead</button>
+          <button data-correct="true">Chase</button>
+          <button>Reload</button>
+        </article>
+      </div>
+      <p class="quiz-result" id="quizResult">Choose answers to check your understanding.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>FPS Prototype Lecture: theory, practical systems, and interactive examples for a zombie apartment game.</p>
+  </footer>
+
+  <script>
+const stateDescriptions = {
+  idle: "Idle: the zombie waits, plays an ambient animation, and listens for the player.",
+  patrol: "Patrol: the zombie walks between points, making the apartment feel occupied before combat begins.",
+  chase: "Chase: the zombie has detected the player and moves toward them using navigation or steering.",
+  attack: "Attack: the zombie is close enough to damage the player, usually with a cooldown between hits.",
+  dead: "Dead: the zombie stops moving, disables its attack, plays a death animation, and updates the objective count."
+};
+
+document.querySelectorAll(".state").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".state").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    document.getElementById("stateDescription").textContent = stateDescriptions[button.dataset.state];
+  });
+});
+
+const damageInput = document.getElementById("damageInput");
+const rateInput = document.getElementById("rateInput");
+const reloadInput = document.getElementById("reloadInput");
+const dpsValue = document.getElementById("dpsValue");
+const ttkValue = document.getElementById("ttkValue");
+const pressureValue = document.getElementById("pressureValue");
+
+function updateWeaponMetrics() {
+  const damage = Number(damageInput.value);
+  const rate = Number(rateInput.value);
+  const reload = Number(reloadInput.value);
+  const dps = damage * rate;
+  const ttk = Math.max(0.1, 100 / dps);
+  const pressureScore = dps / (reload * 22);
+  dpsValue.textContent = Math.round(dps);
+  ttkValue.textContent = `${ttk.toFixed(1)}s`;
+  pressureValue.textContent = pressureScore > 3 ? "Low" : pressureScore > 1.4 ? "Medium" : "High";
+}
+
+[damageInput, rateInput, reloadInput].forEach((input) => input.addEventListener("input", updateWeaponMetrics));
+updateWeaponMetrics();
+
+const rayCanvas = document.getElementById("rayCanvas");
+const rayCtx = rayCanvas.getContext("2d");
+const rayReadout = document.getElementById("rayReadout");
+let aimTarget = { x: 530, y: 150 };
+const rayPlayer = { x: 88, y: 290 };
+const rayZombies = [
+  { x: 475, y: 92, r: 18, name: "Bedroom zombie" },
+  { x: 360, y: 205, r: 20, name: "Hall zombie" },
+  { x: 545, y: 270, r: 18, name: "Kitchen zombie" }
+];
+const rayWalls = [
+  { x: 60, y: 54, w: 520, h: 18 },
+  { x: 60, y: 322, w: 520, h: 18 },
+  { x: 60, y: 54, w: 18, h: 286 },
+  { x: 580, y: 54, w: 18, h: 286 },
+  { x: 230, y: 54, w: 18, h: 112 },
+  { x: 230, y: 228, w: 18, h: 112 },
+  { x: 420, y: 54, w: 18, h: 96 },
+  { x: 420, y: 214, w: 18, h: 126 }
+];
+
+function lineCircleDistance(a, b, c) {
+  const ab = { x: b.x - a.x, y: b.y - a.y };
+  const ac = { x: c.x - a.x, y: c.y - a.y };
+  const lengthSq = ab.x * ab.x + ab.y * ab.y;
+  const t = Math.max(0, Math.min(1, (ac.x * ab.x + ac.y * ab.y) / lengthSq));
+  const point = { x: a.x + ab.x * t, y: a.y + ab.y * t };
+  const dx = c.x - point.x;
+  const dy = c.y - point.y;
+  return { distance: Math.hypot(dx, dy), t };
+}
+
+function drawRayDemo() {
+  rayCtx.clearRect(0, 0, rayCanvas.width, rayCanvas.height);
+  rayCtx.fillStyle = "#111620";
+  rayCtx.fillRect(0, 0, rayCanvas.width, rayCanvas.height);
+
+  rayCtx.fillStyle = "#252d3a";
+  rayWalls.forEach((wall) => rayCtx.fillRect(wall.x, wall.y, wall.w, wall.h));
+
+  rayCtx.strokeStyle = "#3dd1a3";
+  rayCtx.lineWidth = 3;
+  rayCtx.beginPath();
+  rayCtx.moveTo(rayPlayer.x, rayPlayer.y);
+  rayCtx.lineTo(aimTarget.x, aimTarget.y);
+  rayCtx.stroke();
+
+  let best = null;
+  rayZombies.forEach((zombie) => {
+    const hit = lineCircleDistance(rayPlayer, aimTarget, zombie);
+    const isHit = hit.distance <= zombie.r;
+    if (isHit && (!best || hit.t < best.t)) best = { ...zombie, t: hit.t };
+    rayCtx.fillStyle = isHit ? "#f1c24b" : "#3a7f66";
+    rayCtx.beginPath();
+    rayCtx.arc(zombie.x, zombie.y, zombie.r, 0, Math.PI * 2);
+    rayCtx.fill();
+    rayCtx.fillStyle = "#f3f5f8";
+    rayCtx.font = "13px Arial";
+    rayCtx.fillText(zombie.name, zombie.x - 38, zombie.y - 26);
+  });
+
+  rayCtx.fillStyle = "#f05f42";
+  rayCtx.beginPath();
+  rayCtx.arc(rayPlayer.x, rayPlayer.y, 13, 0, Math.PI * 2);
+  rayCtx.fill();
+  rayCtx.fillStyle = "#f3f5f8";
+  rayCtx.fillText("Player", rayPlayer.x - 18, rayPlayer.y + 34);
+  rayReadout.textContent = best ? `Raycast result: ${best.name} is hit first.` : "Raycast result: no zombie hit.";
+}
+
+rayCanvas.addEventListener("pointermove", (event) => {
+  const rect = rayCanvas.getBoundingClientRect();
+  aimTarget = {
+    x: ((event.clientX - rect.left) / rect.width) * rayCanvas.width,
+    y: ((event.clientY - rect.top) / rect.height) * rayCanvas.height
+  };
+  drawRayDemo();
+});
+drawRayDemo();
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const healthHud = document.getElementById("healthHud");
+const ammoHud = document.getElementById("ammoHud");
+const zombieHud = document.getElementById("zombieHud");
+const statusHud = document.getElementById("statusHud");
+const restartBtn = document.getElementById("restartBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+
+const keys = new Set();
+let paused = false;
+let lastTime = performance.now();
+let game;
+
+function makeGame() {
+  return {
+    player: { x: 95, y: 460, angle: -0.35, health: 100, ammo: 8, reserve: 28, fireCooldown: 0, reload: 0, hitFlash: 0 },
+    zombies: [
+      { x: 350, y: 450, hp: 70, speed: 42, attack: 0, shoot: 1.4, ranged: false },
+      { x: 505, y: 365, hp: 70, speed: 48, attack: 0, shoot: 0.9, ranged: true },
+      { x: 705, y: 420, hp: 80, speed: 44, attack: 0, shoot: 1.8, ranged: true },
+      { x: 620, y: 170, hp: 70, speed: 52, attack: 0, shoot: 1.1, ranged: false },
+      { x: 270, y: 150, hp: 90, speed: 38, attack: 0, shoot: 2.0, ranged: true }
+    ],
+    walls: [
+      { x: 40, y: 40, w: 820, h: 22 },
+      { x: 40, y: 520, w: 820, h: 22 },
+      { x: 40, y: 40, w: 22, h: 500 },
+      { x: 838, y: 40, w: 22, h: 500 },
+      { x: 210, y: 40, w: 20, h: 190 },
+      { x: 210, y: 310, w: 20, h: 230 },
+      { x: 425, y: 40, w: 20, h: 170 },
+      { x: 425, y: 290, w: 20, h: 250 },
+      { x: 650, y: 40, w: 20, h: 235 },
+      { x: 650, y: 365, w: 20, h: 175 },
+      { x: 500, y: 250, w: 195, h: 20 }
+    ],
+    pickups: [
+      { x: 325, y: 88, type: "ammo", active: true },
+      { x: 780, y: 110, type: "health", active: true }
+    ],
+    projectiles: [],
+    sparks: [],
+    shotTrail: 0,
+    shotHit: null,
+    won: false,
+    lost: false
+  };
+}
+
+function circleRectCollides(cx, cy, r, rect) {
+  const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  return Math.hypot(cx - closestX, cy - closestY) < r;
+}
+
+function canMoveTo(x, y) {
+  return !game.walls.some((wall) => circleRectCollides(x, y, 16, wall));
+}
+
+function moveEntity(entity, dx, dy) {
+  if (canMoveTo(entity.x + dx, entity.y)) entity.x += dx;
+  if (canMoveTo(entity.x, entity.y + dy)) entity.y += dy;
+}
+
+function shoot() {
+  const player = game.player;
+  if (game.won || game.lost || player.reload > 0 || player.fireCooldown > 0) return;
+  if (player.ammo <= 0) {
+    reload();
+    return;
+  }
+
+  player.ammo -= 1;
+  player.fireCooldown = 0.22;
+  game.shotTrail = 0.08;
+  game.shotHit = null;
+  const dir = { x: Math.cos(player.angle), y: Math.sin(player.angle) };
+  let best = null;
+
+  game.zombies.forEach((zombie) => {
+    if (zombie.hp <= 0) return;
+    const toZombie = { x: zombie.x - player.x, y: zombie.y - player.y };
+    const projection = toZombie.x * dir.x + toZombie.y * dir.y;
+    if (projection < 0 || projection > 460) return;
+    const closest = { x: player.x + dir.x * projection, y: player.y + dir.y * projection };
+    const distance = Math.hypot(zombie.x - closest.x, zombie.y - closest.y);
+    if (distance < 24 && (!best || projection < best.projection)) best = { zombie, projection };
+  });
+
+  if (best) {
+    best.zombie.hp -= 42;
+    game.shotHit = { x: best.zombie.x, y: best.zombie.y };
+    for (let i = 0; i < 7; i += 1) {
+      game.sparks.push({
+        x: best.zombie.x,
+        y: best.zombie.y,
+        dx: (Math.random() - 0.5) * 80,
+        dy: (Math.random() - 0.5) * 80,
+        life: 0.35,
+        color: "#e94d2f"
+      });
+    }
+  }
+}
+
+function reload() {
+  const player = game.player;
+  if (player.reload > 0 || player.ammo === 8 || player.reserve <= 0) return;
+  player.reload = 1.15;
+}
+
+function updateGame(dt) {
+  const player = game.player;
+  if (game.won || game.lost) return;
+
+  player.fireCooldown = Math.max(0, player.fireCooldown - dt);
+  player.hitFlash = Math.max(0, player.hitFlash - dt);
+  game.shotTrail = Math.max(0, game.shotTrail - dt);
+  if (player.reload > 0) {
+    player.reload = Math.max(0, player.reload - dt);
+    if (player.reload === 0) {
+      const needed = 8 - player.ammo;
+      const taken = Math.min(needed, player.reserve);
+      player.ammo += taken;
+      player.reserve -= taken;
+    }
+  }
+
+  if (keys.has("a") || keys.has("arrowleft")) player.angle -= 2.8 * dt;
+  if (keys.has("d") || keys.has("arrowright")) player.angle += 2.8 * dt;
+
+  const speed = 130;
+  const strafeSpeed = 112;
+  let moveX = 0;
+  let moveY = 0;
+  if (keys.has("w") || keys.has("arrowup")) {
+    moveX += Math.cos(player.angle) * speed * dt;
+    moveY += Math.sin(player.angle) * speed * dt;
+  }
+  if (keys.has("s") || keys.has("arrowdown")) {
+    moveX -= Math.cos(player.angle) * speed * dt;
+    moveY -= Math.sin(player.angle) * speed * dt;
+  }
+  if (keys.has("q")) {
+    moveX += Math.cos(player.angle - Math.PI / 2) * strafeSpeed * dt;
+    moveY += Math.sin(player.angle - Math.PI / 2) * strafeSpeed * dt;
+  }
+  if (keys.has("e")) {
+    moveX += Math.cos(player.angle + Math.PI / 2) * strafeSpeed * dt;
+    moveY += Math.sin(player.angle + Math.PI / 2) * strafeSpeed * dt;
+  }
+  moveEntity(player, moveX, moveY);
+
+  game.pickups.forEach((pickup) => {
+    if (!pickup.active || Math.hypot(pickup.x - player.x, pickup.y - player.y) > 28) return;
+    pickup.active = false;
+    if (pickup.type === "ammo") player.reserve += 12;
+    if (pickup.type === "health") player.health = Math.min(100, player.health + 30);
+  });
+
+  game.zombies.forEach((zombie) => {
+    if (zombie.hp <= 0) return;
+    zombie.attack = Math.max(0, zombie.attack - dt);
+    zombie.shoot = Math.max(0, zombie.shoot - dt);
+    const dx = player.x - zombie.x;
+    const dy = player.y - zombie.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (zombie.ranged && distance > 95 && distance < 390 && zombie.shoot === 0) {
+      const accuracyOffset = (Math.random() - 0.5) * 0.34;
+      const angle = Math.atan2(dy, dx) + accuracyOffset;
+      game.projectiles.push({
+        x: zombie.x,
+        y: zombie.y,
+        dx: Math.cos(angle) * 185,
+        dy: Math.sin(angle) * 185,
+        life: 2.2
+      });
+      zombie.shoot = 1.65 + Math.random() * 0.8;
+    }
+
+    if (distance > 34) {
+      moveEntity(zombie, (dx / distance) * zombie.speed * dt, (dy / distance) * zombie.speed * dt);
+    } else if (zombie.attack === 0) {
+      player.health -= 12;
+      player.hitFlash = 0.24;
+      zombie.attack = 0.75;
+    }
+  });
+
+  game.projectiles.forEach((projectile) => {
+    projectile.x += projectile.dx * dt;
+    projectile.y += projectile.dy * dt;
+    projectile.life -= dt;
+    if (Math.hypot(projectile.x - player.x, projectile.y - player.y) < 20) {
+      player.health -= 10;
+      player.hitFlash = 0.28;
+      projectile.life = 0;
+    }
+    if (game.walls.some((wall) => circleRectCollides(projectile.x, projectile.y, 7, wall))) {
+      projectile.life = 0;
+    }
+  });
+  game.projectiles = game.projectiles.filter((projectile) => projectile.life > 0);
+
+  game.sparks.forEach((spark) => {
+    spark.x += spark.dx * dt;
+    spark.y += spark.dy * dt;
+    spark.life -= dt;
+  });
+  game.sparks = game.sparks.filter((spark) => spark.life > 0);
+
+  game.zombies = game.zombies.filter((zombie) => zombie.hp > -25);
+  game.won = game.zombies.every((zombie) => zombie.hp <= 0);
+  game.lost = player.health <= 0;
+}
+
+function drawGame() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#f7fbff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#e8f0f8";
+  ctx.fillRect(40, 40, 820, 500);
+  ctx.strokeStyle = "#c4d2e3";
+  ctx.lineWidth = 2;
+  for (let x = 90; x < 840; x += 70) {
+    ctx.beginPath();
+    ctx.moveTo(x, 40);
+    ctx.lineTo(x, 540);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#7b8798";
+  game.walls.forEach((wall) => ctx.fillRect(wall.x, wall.y, wall.w, wall.h));
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(82, 84, 112, 110);
+  ctx.fillRect(260, 84, 95, 110);
+  ctx.fillRect(482, 315, 90, 86);
+  ctx.fillRect(708, 300, 98, 90);
+  ctx.strokeStyle = "#9dafc4";
+  ctx.strokeRect(82, 84, 112, 110);
+  ctx.strokeRect(260, 84, 95, 110);
+  ctx.strokeRect(482, 315, 90, 86);
+  ctx.strokeRect(708, 300, 98, 90);
+  ctx.fillStyle = "#41516a";
+  ctx.font = "13px Arial";
+  ctx.fillText("Bedroom", 92, 106);
+  ctx.fillText("Office", 270, 106);
+  ctx.fillText("Kitchen", 492, 338);
+  ctx.fillText("Living room", 718, 323);
+
+  game.pickups.forEach((pickup) => {
+    if (!pickup.active) return;
+    ctx.fillStyle = pickup.type === "ammo" ? "#f1c24b" : "#3dd1a3";
+    ctx.beginPath();
+    ctx.arc(pickup.x, pickup.y, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#17202f";
+    ctx.font = "12px Arial";
+    ctx.fillText(pickup.type === "ammo" ? "AMMO" : "MED", pickup.x - 17, pickup.y - 18);
+  });
+
+  const player = game.player;
+  if (game.shotTrail > 0) {
+    ctx.strokeStyle = "rgba(233, 77, 47, 0.75)";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(player.x + Math.cos(player.angle) * 450, player.y + Math.sin(player.angle) * 450);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(233, 77, 47, 0.45)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y);
+  ctx.lineTo(player.x + Math.cos(player.angle) * 130, player.y + Math.sin(player.angle) * 130);
+  ctx.stroke();
+
+  game.zombies.forEach((zombie) => {
+    ctx.fillStyle = zombie.hp > 0 ? (zombie.ranged ? "#c92a2a" : "#087f5b") : "#9aa7b8";
+    ctx.beginPath();
+    ctx.arc(zombie.x, zombie.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "16px Arial";
+    ctx.fillText(zombie.ranged && zombie.hp > 0 ? "R" : "Z", zombie.x - 5, zombie.y + 5);
+    ctx.fillStyle = "#d83b45";
+    ctx.fillRect(zombie.x - 18, zombie.y - 32, Math.max(0, zombie.hp / 90) * 36, 5);
+  });
+
+  game.projectiles.forEach((projectile) => {
+    ctx.fillStyle = "#ff7a1a";
+    ctx.beginPath();
+    ctx.arc(projectile.x, projectile.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(201, 42, 42, 0.4)";
+    ctx.beginPath();
+    ctx.moveTo(projectile.x, projectile.y);
+    ctx.lineTo(projectile.x - projectile.dx * 0.06, projectile.y - projectile.dy * 0.06);
+    ctx.stroke();
+  });
+
+  game.sparks.forEach((spark) => {
+    ctx.fillStyle = spark.color;
+    ctx.globalAlpha = Math.max(0, spark.life / 0.35);
+    ctx.beginPath();
+    ctx.arc(spark.x, spark.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.fillStyle = "#f05f42";
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, 16, 0, Math.PI * 2);
+  ctx.fill();
+  if (player.hitFlash > 0) {
+    ctx.strokeStyle = "#c92a2a";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 24 + player.hitFlash * 30, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(player.x, player.y);
+  ctx.lineTo(player.x + Math.cos(player.angle) * 28, player.y + Math.sin(player.angle) * 28);
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(23,32,47,0.9)";
+  ctx.fillRect(0, 0, canvas.width, 36);
+  ctx.fillStyle = "#f3f5f8";
+  ctx.font = "16px Arial";
+  ctx.fillText("W/S move  A/D turn  Q/E strafe  Space/click shoot  R reload  Esc pause", 18, 24);
+
+  if (game.won || game.lost || paused) {
+    ctx.fillStyle = "rgba(23,32,47,0.72)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#f3f5f8";
+    ctx.textAlign = "center";
+    ctx.font = "34px Arial";
+    ctx.fillText(game.won ? "Apartment Cleared" : game.lost ? "You Were Overrun" : "Paused", canvas.width / 2, canvas.height / 2);
+    ctx.font = "16px Arial";
+    ctx.fillText("Press Restart to run the prototype again.", canvas.width / 2, canvas.height / 2 + 34);
+    ctx.textAlign = "left";
+  }
+}
+
+function updateHud() {
+  const player = game.player;
+  const alive = game.zombies.filter((zombie) => zombie.hp > 0).length;
+  healthHud.textContent = Math.max(0, Math.round(player.health));
+  ammoHud.textContent = player.reload > 0 ? "Reloading" : `${player.ammo} / ${player.reserve}`;
+  zombieHud.textContent = alive;
+  statusHud.textContent = game.won ? "Cleared" : game.lost ? "Overrun" : alive <= 2 ? "Final rooms" : "Clear rooms";
+}
+
+function frame(now) {
+  const dt = Math.min(0.04, (now - lastTime) / 1000);
+  lastTime = now;
+  if (!paused) updateGame(dt);
+  drawGame();
+  updateHud();
+  requestAnimationFrame(frame);
+}
+
+document.addEventListener("keydown", (event) => {
+  keys.add(event.key.toLowerCase());
+  if (event.key === " ") {
+    event.preventDefault();
+    shoot();
+  }
+  if (event.key.toLowerCase() === "r") reload();
+  if (event.key === "Escape") {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "Resume" : "Pause";
+  }
+});
+
+document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+canvas.addEventListener("click", shoot);
+restartBtn.addEventListener("click", () => {
+  game = makeGame();
+  paused = false;
+  pauseBtn.textContent = "Pause";
+});
+pauseBtn.addEventListener("click", () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? "Resume" : "Pause";
+});
+
+game = makeGame();
+requestAnimationFrame(frame);
+
+const quizResult = document.getElementById("quizResult");
+const answered = new Map();
+
+document.querySelectorAll(".quiz article").forEach((article, index) => {
+  article.querySelectorAll("button").forEach((button) => {
+    button.addEventListener("click", () => {
+      article.querySelectorAll("button").forEach((item) => item.classList.remove("correct", "incorrect"));
+      const correct = button.dataset.correct === "true";
+      button.classList.add(correct ? "correct" : "incorrect");
+      if (!correct) article.querySelector("[data-correct='true']").classList.add("correct");
+      answered.set(index, correct);
+      const score = [...answered.values()].filter(Boolean).length;
+      quizResult.textContent = `Score: ${score} / 3 answered correctly.`;
+    });
+  });
+});
+  </script>
+</body>
+</html>
+

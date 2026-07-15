@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Publishing & Monetizing Games — Game Development Lecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#faf7ff; --panel:#ffffff; --card:#ffffff; --ink:#241b3a;
+    --muted:#6b6486; --accent:#7c3aed; --accent2:#0ea5a4;
+    --analogy:#f59e0b; --def:#7c3aed; --example:#0ea5a4; --real:#e11d8f; --anim:#6d28d9;
+    --code-bg:#f5f1fe; --code-ink:#2a2342; --line:#e6def5;
+    --good:#16a34a; --bad:#dc2626; --gold:#eab308;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;font-size:17px;line-height:1.65}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif;line-height:1.2}
+  code{font-family:'JetBrains Mono',Consolas,monospace}
+
+  .layout{display:flex;min-height:100vh}
+  .sidebar{position:sticky;top:0;align-self:flex-start;width:270px;height:100vh;overflow:auto;
+           background:var(--panel);padding:24px 18px;border-right:1px solid var(--line)}
+  .sidebar h2{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 8px}
+  .nav a{display:block;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:10px;
+         margin:4px 0;font-size:14.5px;transition:.2s}
+  .nav a:hover{background:var(--bg)}
+  .nav a.active{background:var(--accent);color:#fff;font-weight:600}
+  .content{flex:1;max-width:980px;margin:0 auto;padding:32px 40px 120px}
+
+  .hero{background:linear-gradient(135deg,#7c3aed,#0ea5a4);border-radius:20px;
+        padding:34px;margin-bottom:28px;color:#fff;box-shadow:0 10px 30px rgba(124,58,237,.2)}
+  .hero .eyebrow{opacity:.92;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+  .hero h1{margin:8px 0 8px;font-size:34px}
+  .hero p{margin:0;opacity:.96;font-size:18px}
+
+  .objectives{background:var(--panel);border-left:5px solid var(--accent2);
+              border-radius:14px;padding:20px 24px;margin-bottom:32px;box-shadow:0 4px 14px rgba(0,0,0,.04)}
+  .objectives h3{margin:0 0 10px}
+  .objectives ul{margin:0;padding-left:20px} .objectives li{margin:6px 0}
+
+  section{scroll-margin-top:20px;margin:54px 0}
+  section > h2{font-size:27px;border-bottom:2px solid var(--line);padding-bottom:10px}
+
+  .block{background:var(--card);border-radius:14px;padding:18px 20px;margin:16px 0;border-left:5px solid var(--line);
+         box-shadow:0 3px 12px rgba(0,0,0,.035)}
+  .block .tag{font-weight:700;font-family:'Poppins';display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px}
+  .block p{margin:8px 0}
+  .b-analogy{border-left-color:var(--analogy)} .b-analogy .tag{color:#b45309}
+  .b-def{border-left-color:var(--def)}        .b-def .tag{color:var(--def)}
+  .b-example{border-left-color:var(--example)}.b-example .tag{color:#0f766e}
+  .b-real{border-left-color:var(--real)}      .b-real .tag{color:var(--real)}
+  .b-anim{border-left-color:var(--anim)}      .b-anim .tag{color:var(--anim)}
+
+  table.explain,table.data{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+  table.explain th,table.explain td,table.data th,table.data td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  table.explain th,table.data th{background:#f3eefb}
+  table.data td:first-child{font-weight:600}
+  .num{font-family:'JetBrains Mono';color:#0f766e;font-weight:600}
+  .hl{background:#fef3c7;padding:1px 6px;border-radius:6px;font-weight:600}
+
+  .stage{background:#f3f0fc;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  canvas{display:block;width:100%;border-radius:8px;background:#fff;border:1px solid var(--line)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px}
+  .controls button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:14px}
+  .controls button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .controls button:active{transform:scale(.96)}
+  .controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:6px;background:#fff;padding:5px 10px;border-radius:8px;border:1px solid var(--line)}
+  .readout{margin-top:10px;font-family:'JetBrains Mono';color:var(--accent);font-size:14px;font-weight:600}
+  .seeing{margin-top:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;text-align:left;font-size:14.5px;color:#78350f}
+  .seeing b{color:#b45309}
+
+  .quiz{background:var(--panel);border-radius:14px;padding:8px 24px 20px;box-shadow:0 3px 12px rgba(0,0,0,.035)}
+  .q{margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .q:last-child{border-bottom:0}
+  .q .ans{display:none;margin-top:10px;color:#0f766e;background:#ecfdf5;padding:10px 14px;border-radius:8px;border-left:3px solid var(--accent2)}
+  .q.open .ans{display:block}
+  .q button{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:8px;
+            padding:5px 12px;cursor:pointer;font-size:13px;margin-top:6px}
+
+  .summary{background:linear-gradient(135deg,#0ea5a4,#7c3aed);border-radius:16px;padding:26px 28px;color:#fff}
+  .summary h2{margin-top:0;color:#fff;border:0}
+  .summary li{margin:7px 0}
+  footer{margin-top:40px;color:var(--muted);font-size:14px;text-align:center}
+  .pill{display:inline-block;background:#f3eefb;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;margin:3px 4px 3px 0}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <h2>Contents</h2>
+    <nav class="nav" id="nav">
+      <a href="#objectives">🎯 Objectives</a>
+      <a href="#s1">1. Publishing on Stores</a>
+      <a href="#s2">2. Free vs Paid Models</a>
+      <a href="#s3">3. In-App Purchases</a>
+      <a href="#s4">4. Advertisements</a>
+      <a href="#s5">5. Subscriptions & Battle Pass</a>
+      <a href="#s6">6. Choosing & Ethics</a>
+      <a href="#quiz">✅ Test Yourself</a>
+      <a href="#summary">⭐ Summary</a>
+    </nav>
+  </aside>
+
+  <main class="content">
+
+    <header class="hero">
+      <div class="eyebrow">GAME DEVELOPMENT · ADP CS (Semester IV) · LECTURE 12</div>
+      <h1>Publishing &amp; Monetizing Games</h1>
+      <p>How a finished game reaches players on different stores — and how studios actually earn money from it (ads, in-app purchases, subscriptions &amp; more).</p>
+    </header>
+
+    <div class="objectives" id="objectives">
+      <h3>🎯 Learning Objectives</h3>
+      <ul>
+        <li>List the major game stores (Google Play, App Store, Steam, Epic, consoles) and explain the <b>revenue cut</b> each one takes.</li>
+        <li>Describe the basic <b>submission / publishing</b> steps a developer follows to get a game on a store.</li>
+        <li>Compare the two big business models: <b>Premium (pay-to-own)</b> vs <b>Free-to-Play (F2P)</b>.</li>
+        <li>Explain the main monetization methods: <b>in-app purchases, advertisements, subscriptions, battle passes &amp; DLC</b>.</li>
+        <li>Calculate simple revenue figures (store cut, conversion rate, ad eCPM) and pick a sensible model for a given game.</li>
+        <li>Recognise <b>ethical concerns</b> — pay-to-win, "whales", and manipulative dark patterns.</li>
+      </ul>
+    </div>
+
+    <!-- ================= SECTION 1 ================= -->
+    <section id="s1">
+      <h2>1. Publishing Games on Different Stores</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Imagine you make delicious <b>samosas</b> at home. You can sell them three ways. You can put up your own little stall on your street — total freedom, but very few people walk past. Or you can rent a stall inside a giant, crowded bazaar like <b>Saddar</b> — thousands of customers walk by every day, <i>but</i> the bazaar owner takes a slice of every sale as rent. A game <b>store</b> is exactly that giant bazaar: it brings you a massive crowd of shoppers, and in return it keeps a percentage of every rupee you earn.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>A <b>distribution platform</b> (or "store") is an online marketplace that hosts your game, handles downloads, payments, updates and refunds, and exposes it to its existing audience. In exchange the store charges a <b>revenue share</b> — commonly called the <b>store cut</b> or <b>platform fee</b> — which is a percentage of each sale or in-app transaction it processes. <b>Publishing</b> is the full process of preparing, submitting, getting approved, and releasing a game onto such a platform.</p>
+        <p style="margin-top:10px">The major stores and their typical cuts:</p>
+        <table class="data">
+          <tr><th>Store</th><th>Platform</th><th>Typical cut</th><th>Notes</th></tr>
+          <tr><td>Google Play</td><td>Android</td><td>15% – 30%</td><td>15% on first $1M/year &amp; subscriptions; 30% above.</td></tr>
+          <tr><td>Apple App Store</td><td>iOS</td><td>15% – 30%</td><td>15% for "Small Business" (&lt; $1M/yr); 30% otherwise.</td></tr>
+          <tr><td>Steam (Valve)</td><td>PC</td><td>30% → 20%</td><td>Drops to 25% after $10M, 20% after $50M sales.</td></tr>
+          <tr><td>Epic Games Store</td><td>PC</td><td>12%</td><td>Deliberately low to attract developers.</td></tr>
+          <tr><td>Console (PS / Xbox / Switch)</td><td>Console</td><td>~30%</td><td>Plus dev-kit hardware &amp; certification costs.</td></tr>
+          <tr><td>itch.io</td><td>PC / indie</td><td>0% – 10%</td><td>Developer chooses the cut; great for student/indie games.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — "Where do my rupees go?"</div>
+        <p>You release a PC game priced at <span class="num">Rs 1,500</span>. A student in Lahore buys one copy. Here is exactly how that single sale is split on different stores:</p>
+        <table class="explain">
+          <tr><th>Store</th><th>Cut %</th><th>Store keeps</th><th>You receive</th></tr>
+          <tr><td>Steam</td><td>30%</td><td>Rs 450</td><td><b>Rs 1,050</b></td></tr>
+          <tr><td>Google Play (small dev)</td><td>15%</td><td>Rs 225</td><td><b>Rs 1,275</b></td></tr>
+          <tr><td>Epic Games Store</td><td>12%</td><td>Rs 180</td><td><b>Rs 1,320</b></td></tr>
+          <tr><td>itch.io (you set 5%)</td><td>5%</td><td>Rs 75</td><td><b>Rs 1,425</b></td></tr>
+        </table>
+        <p><b>Step-by-step for Steam:</b> (1) Price = Rs 1,500. (2) Store cut = 30% → 1,500 × 0.30 = Rs 450. (3) Your earning = 1,500 − 450 = <span class="hl">Rs 1,050</span>. The lower the cut, the more you keep — <i>but</i> a store with a smaller cut and fewer shoppers may still earn you less in total than a crowded store with a bigger cut. Audience size matters as much as the percentage.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>This is why <b>Epic</b> fought Apple in court and why Epic's store advertises a 12% cut — they are competing for developers by charging less "rent". For a Pakistani indie studio, <b>itch.io</b> and <b>Google Play</b> are the easiest first stores (cheap, simple sign-up), while getting onto a <b>PlayStation</b> or <b>Nintendo Switch</b> requires approval, dev-kits and a certification process that can take weeks. Publishing decisions are business decisions, not just technical ones.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Revenue Split Visualizer</div>
+        <div class="stage">
+          <canvas id="cv1" width="820" height="300"></canvas>
+          <div class="controls">
+            <button onclick="A1.steam()">Steam 30%</button>
+            <button onclick="A1.gp()">Google Play 15%</button>
+            <button onclick="A1.epic()">Epic 12%</button>
+            <button class="ghost" onclick="A1.reset()">↺ Reset</button>
+            <label>Price Rs <input type="range" id="a1price" min="200" max="5000" step="100" value="1500" oninput="A1.setPrice(+this.value)"></label>
+            <label>Cut % <input type="range" id="a1cut" min="0" max="40" step="1" value="30" oninput="A1.setCut(+this.value)"></label>
+          </div>
+          <div class="readout" id="read1">state: ready</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> Each falling coin is one customer's payment. As coins reach the splitter they are sorted into two jars — the <b>red</b> jar is the store's cut, the <b>green</b> jar is your earning. Drag the sliders or press a store button: notice how a smaller cut sends far more coins into <i>your</i> jar for the exact same price.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 2 ================= -->
+    <section id="s2">
+      <h2>2. Free-to-Play vs Premium (the two big models)</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of two chai dhabas. The first one says: <b>"Rs 200 entry — then drink as much chai as you like."</b> You pay once at the door and everything inside is included. That's <b>Premium</b>. The second dhaba lets <b>everyone walk in free</b>, hands you a plain cup of chai for nothing — but charges for extra <i>elaichi</i>, a special <i>karak</i> upgrade, or a comfy sofa seat. Most people drink the free chai; a few keep buying extras, and those extras pay for the whole dhaba. That's <b>Free-to-Play</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>Premium (pay-to-own / "paid")</b>: the player pays a single up-front price to download the full game. All content is unlocked; there is usually nothing else to buy. Revenue comes mainly at launch.</p>
+        <p><b>Free-to-Play (F2P)</b>: the game is free to download and play. Revenue comes <i>after</i> install, from a small fraction of players who spend money on in-app purchases, ads, or subscriptions. The key metric is <b>conversion rate</b> — the percentage of players who ever pay (often just 1–5%).</p>
+        <table class="data">
+          <tr><th></th><th>Premium</th><th>Free-to-Play</th></tr>
+          <tr><td>Cost to start</td><td>Pay first</td><td>Free</td></tr>
+          <tr><td>Audience size</td><td>Smaller (price is a barrier)</td><td>Huge (no barrier)</td></tr>
+          <tr><td>Revenue timing</td><td>Big spike at launch</td><td>Small but ongoing for years</td></tr>
+          <tr><td>Who pays</td><td>Everyone, once</td><td>A few players, repeatedly</td></tr>
+          <tr><td>Typical on</td><td>PC / console / premium mobile</td><td>Mobile, most popular online games</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — same game, two models</div>
+        <p>Suppose your game can attract attention from <b>200,000 people</b>.</p>
+        <p><b>As Premium</b> at Rs 500: maybe only <b>10%</b> are willing to pay up-front → 20,000 buyers. Gross = 20,000 × 500 = Rs 10,000,000. After a 30% store cut you keep <span class="hl">Rs 7,000,000</span> — almost all at launch.</p>
+        <p><b>As Free-to-Play</b>: all <b>200,000</b> install (free, no barrier). Only <b>3%</b> ever spend money → 6,000 payers, each spending on average Rs 1,000 over time. Gross = 6,000 × 1,000 = Rs 6,000,000. After 30% cut you keep <span class="hl">Rs 4,200,000</span> in the first wave — but it keeps trickling in for years, and a viral hit can pull in <i>millions</i> of installs, far beyond what a paid game ever could.</p>
+        <p><b>Lesson:</b> Premium gives a guaranteed lump sum from a small crowd; F2P gambles on volume and a few big spenders, with a much higher ceiling.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>On mobile, F2P dominates: games like <b>PUBG Mobile</b>, <b>Free Fire</b>, <b>Candy Crush</b> and <b>Ludo Star</b> (hugely popular in Pakistan) are all free to download. Meanwhile premium still rules many PC/console titles like <b>Elden Ring</b> or <b>God of War</b>, where players happily pay once for a polished, complete experience. Choosing the model shapes <i>everything</i> — your design, your marketing, even how you build the levels.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Revenue Over Time: Premium vs F2P</div>
+        <div class="stage">
+          <canvas id="cv2" width="820" height="320"></canvas>
+          <div class="controls">
+            <button onclick="A2.play()">▶ Play</button>
+            <button class="ghost" onclick="A2.pause()">⏸ Pause</button>
+            <button class="ghost" onclick="A2.reset()">↺ Reset</button>
+            <label>Speed <input type="range" min="1" max="10" value="5" oninput="A2.speed=+this.value"></label>
+          </div>
+          <div class="readout" id="read2">month 0 — press Play</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> A 24-month timeline. The <b>purple</b> curve is a <i>Premium</i> game — a tall spike at launch that quickly fades. The <b>teal</b> curve is a <i>Free-to-Play</i> game — small at first, but it grows and keeps earning. Watch the running totals: F2P starts behind, then often <b>overtakes</b> the premium game as the months pass. That crossover is why studios love F2P.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 3 ================= -->
+    <section id="s3">
+      <h2>3. In-App Purchases (IAP)</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>You sit down at a free table in a dhaba. The seat costs nothing — but the menu has extras. A <b>plate of extra naan</b> you eat once and it's gone (you must buy it again next time). A <b>permanent VIP card</b> you buy once and keep forever. A <b>monthly thali plan</b> charges you every month for unlimited food. In-app purchases come in exactly these three flavours: things you use up, things you keep, and things you rent monthly.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p>An <b>In-App Purchase (IAP)</b> is a transaction made <i>inside</i> a game to buy virtual goods or features. The store (Google/Apple) processes the payment and takes its cut. There are three standard types:</p>
+        <table class="data">
+          <tr><th>Type</th><th>Meaning</th><th>Game example</th></tr>
+          <tr><td><b>Consumable</b></td><td>Used up, then gone. Can be bought again.</td><td>100 gems, a health potion, extra lives, in-game coins.</td></tr>
+          <tr><td><b>Non-consumable</b></td><td>Bought once, owned permanently.</td><td>Unlock a new character, remove ads, a premium map.</td></tr>
+          <tr><td><b>Subscription</b></td><td>Recurring access for a repeating fee.</td><td>Monthly VIP, season membership (covered in Section 5).</td></tr>
+        </table>
+        <p style="margin-top:8px">A key danger word: <b>"pay-to-win"</b> — when an IAP gives a paying player a real <i>power</i> advantage over non-payers, not just cosmetics. This makes money fast but angers the community.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — the F2P money funnel</div>
+        <p>Your free game has <b>100,000</b> active players. Industry reality: only a tiny slice ever pays.</p>
+        <table class="explain">
+          <tr><th>Stage</th><th>Count</th><th>How we got it</th></tr>
+          <tr><td>Total players</td><td>100,000</td><td>Everyone who installed &amp; plays.</td></tr>
+          <tr><td>Payers (2% convert)</td><td>2,000</td><td>100,000 × 0.02</td></tr>
+          <tr><td>Avg spend per payer</td><td>Rs 800</td><td>Their lifetime spend on gems, skins, etc.</td></tr>
+          <tr><td><b>Gross IAP revenue</b></td><td><b>Rs 1,600,000</b></td><td>2,000 × 800</td></tr>
+          <tr><td>After 30% store cut</td><td><b>Rs 1,120,000</b></td><td>1,600,000 × 0.70</td></tr>
+        </table>
+        <p>Notice: <span class="hl">98,000 players paid nothing</span>, yet the game still earns over a million rupees — entirely from 2,000 people. If you can lift conversion from 2% to just 3%, revenue jumps by 50%. Tiny percentages move huge amounts of money in F2P.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p><b>PUBG Mobile</b> sells consumable UC (currency) and non-consumable skins; <b>Free Fire</b> sells diamonds and characters; <b>Clash of Clans</b> sells gems to skip build timers. None of these games charge to download — every rupee comes from IAPs. For a Pakistani developer this is the dominant mobile model, but it must be designed honestly: cosmetic-only purchases keep players happy, while aggressive pay-to-win drives them away.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Conversion Funnel</div>
+        <div class="stage">
+          <canvas id="cv3" width="820" height="320"></canvas>
+          <div class="controls">
+            <button onclick="A3.play()">▶ Run Funnel</button>
+            <button class="ghost" onclick="A3.reset()">↺ Reset</button>
+            <label>Conversion % <input type="range" id="a3conv" min="1" max="10" step="1" value="2" oninput="A3.setConv(+this.value)"></label>
+            <label>Avg spend Rs <input type="range" id="a3spend" min="200" max="2000" step="100" value="800" oninput="A3.setSpend(+this.value)"></label>
+          </div>
+          <div class="readout" id="read3">players: 100 · payers: 0</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> 100 dots = 100 representative players entering the game. As the funnel runs, most stay <b>grey</b> (free players who never pay) and a few light up <b>gold</b> (payers). The gold count and the revenue bar update live. Slide "Conversion %" up and watch how even a 1-point change noticeably grows the gold group and the money — the heart of F2P economics.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 4 ================= -->
+    <section id="s4">
+      <h2>4. Advertisements</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Think of a <b>free newspaper</b> handed out at a bus stop, or the free <b>Ramzan timetable</b> the corner shop gives away. They cost you nothing — because they're <i>full of advertisements</i>. The businesses paying for those ads cover the printing, so the reader gets it free. Game ads work the same way: advertisers pay the developer to show their message to players, which lets the game stay free.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>In-game advertising</b> is monetization where third-party advertisers pay to display promotional content to players, usually through an <b>ad network</b> (e.g. Google AdMob, Unity Ads). The developer earns based on impressions or clicks. The core metric is <b>eCPM</b> = <i>effective cost per mille</i> = revenue earned per <b>1,000</b> ad views. The three standard formats:</p>
+        <table class="data">
+          <tr><th>Format</th><th>What it is</th><th>Player feel</th><th>eCPM (pays)</th></tr>
+          <tr><td><b>Banner</b></td><td>Small strip at top/bottom during play.</td><td>Mild, always visible</td><td>Low</td></tr>
+          <tr><td><b>Interstitial</b></td><td>Full-screen ad between levels/menus.</td><td>Interrupting</td><td>Medium</td></tr>
+          <tr><td><b>Rewarded video</b></td><td>Optional ad; watch it → get a reward.</td><td>Player <i>chooses</i> it — liked!</td><td>High</td></tr>
+        </table>
+        <p style="margin-top:8px"><b>Rewarded video</b> is the favourite: the player opts in for a free reward (coins, an extra life), so it doesn't feel forced and it pays the best.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — ad revenue maths</div>
+        <p>Your free game has <b>50,000</b> daily active users (DAU). On average each player sees <b>4</b> ads per day. The eCPM is <b>Rs 300</b>.</p>
+        <table class="explain">
+          <tr><th>Step</th><th>Calculation</th><th>Result</th></tr>
+          <tr><td>1. Daily impressions</td><td>50,000 × 4</td><td>200,000 ad views</td></tr>
+          <tr><td>2. Thousands of views</td><td>200,000 ÷ 1,000</td><td>200 "mille"</td></tr>
+          <tr><td>3. Daily revenue</td><td>200 × Rs 300</td><td><b>Rs 60,000 / day</b></td></tr>
+          <tr><td>4. Monthly revenue</td><td>60,000 × 30</td><td><span class="hl">Rs 1,800,000 / month</span></td></tr>
+        </table>
+        <p>The formula to memorise: <b>Revenue = (Impressions ÷ 1000) × eCPM</b>. More players, more ads-per-player, or a higher eCPM all raise income — but cram in <i>too many</i> ads and players uninstall, so DAU falls and you earn less. It's a balance.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Hyper-casual games (the ad-stuffed puzzle/runner games on Play Store) live almost entirely on ad revenue plus a "Remove Ads" non-consumable purchase. Many small Pakistani indie studios start here because <b>AdMob</b> is free to integrate and needs no payment gateway. The trade-off is real: every interstitial earns a few paisa but costs a little goodwill, so smart developers lean on <i>rewarded</i> ads that players actually welcome.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Ad Formats &amp; Earnings</div>
+        <div class="stage">
+          <canvas id="cv4" width="820" height="340"></canvas>
+          <div class="controls">
+            <button onclick="A4.show('banner')">Banner</button>
+            <button onclick="A4.show('interstitial')">Interstitial</button>
+            <button onclick="A4.show('rewarded')">Rewarded Video</button>
+            <button class="ghost" onclick="A4.reset()">↺ Reset</button>
+            <label>eCPM Rs <input type="range" id="a4ecpm" min="50" max="600" step="10" value="300" oninput="A4.setEcpm(+this.value)"></label>
+          </div>
+          <div class="readout" id="read4">choose an ad format</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> A phone screen on the left shows where each ad format appears — a <b>banner</b> strip, a <b>full-screen interstitial</b>, or a <b>rewarded video</b> that fills a watch-bar and then drops coins to the player. The right side is a live earnings counter: each impression adds <code>eCPM ÷ 1000</code> rupees. Switch formats and slide eCPM to feel how rewarded ads (higher eCPM, opt-in) out-earn the rest.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 5 ================= -->
+    <section id="s5">
+      <h2>5. Subscriptions, Battle Passes &amp; DLC</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>Three more ways the dhaba earns. A <b>subscription</b> is the monthly <i>gawala</i> (milkman) — you pay every month and milk keeps arriving; stop paying and it stops. A <b>battle pass</b> is a <i>mela (fair) season ticket</i> — buy it once for the season and unlock special rides as you visit more. <b>DLC</b> is a brand-new <i>extension built onto the dhaba</i> — a whole new dining hall you pay extra to enter, separate from the original.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>Subscription:</b> recurring payment (weekly/monthly) for ongoing benefits — VIP perks, exclusive content, no ads. Predictable, repeating income.</p>
+        <p><b>Battle Pass:</b> a tiered reward track for a limited "season". Players earn tiers by playing (XP); a <b>free track</b> gives some rewards to everyone, and a paid <b>premium track</b> unlocks better rewards. It rewards <i>time spent</i>, so it boosts both engagement and revenue.</p>
+        <p><b>DLC (Downloadable Content):</b> substantial new content (maps, story chapters, characters) sold <i>after</i> the base game launches — effectively an expansion pack. Common in premium games.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — predictable subscription income</div>
+        <p><b>Subscription:</b> 5,000 players buy a monthly VIP at Rs 400.</p>
+        <p>Monthly gross = 5,000 × 400 = <b>Rs 2,000,000</b>. The beauty is <i>predictability</i> — unlike one-off sales, this repeats every month. If you keep 90% each month (10% cancel) and keep adding new subscribers, the income compounds.</p>
+        <p style="margin-top:8px"><b>Battle Pass:</b> a season lasts ~60 days. 40,000 players buy the premium pass at Rs 600 → 40,000 × 600 = <b>Rs 24,000,000</b> per season. Because a new season launches every two months, this becomes a steady, repeating revenue engine — the model behind <b>Fortnite</b> and <b>PUBG Mobile's Royale Pass</b>.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p><b>PUBG Mobile's Royale Pass</b> and <b>Fortnite's Battle Pass</b> are the textbook examples — millions of players buy each season for cosmetics and progression, hugely popular among Pakistani gamers. <b>Apple Arcade</b> and <b>Xbox Game Pass</b> are subscriptions to whole game <i>libraries</i>. DLC keeps premium games like <b>The Witcher 3</b> earning for years after launch. These models all turn a one-time game into a long-running service ("Games as a Service").</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Battle Pass Progression</div>
+        <div class="stage">
+          <canvas id="cv5" width="820" height="320"></canvas>
+          <div class="controls">
+            <button onclick="A5.play()">▶ Earn XP</button>
+            <button class="ghost" onclick="A5.pause()">⏸ Pause</button>
+            <button class="ghost" onclick="A5.reset()">↺ Reset</button>
+            <label><input type="checkbox" id="a5prem" onchange="A5.setPrem(this.checked)"> Bought Premium Pass</label>
+          </div>
+          <div class="readout" id="read5">tier 0 / 10 · free pass</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> Two reward tracks across 10 tiers. The <b>grey (top)</b> row is the <i>free</i> track everyone gets; the <b>gold (bottom)</b> row is the <i>premium</i> track. As XP fills, a marker climbs the tiers and rewards "pop" open. Toggle <b>Bought Premium Pass</b>: with it on, the gold rewards unlock too — visually showing exactly what a player pays Rs 600 for.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION 6 ================= -->
+    <section id="s6">
+      <h2>6. Choosing a Model &amp; the Ethics of Monetization</h2>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Analogy</div>
+        <p>At a big <b>wedding</b>, most guests give a modest salami envelope, but a handful of rich relatives — the generous <i>phupho</i> or a wealthy uncle — hand over enormous gifts that cover most of the event's cost. Game spending looks identical: most players spend little or nothing, while a tiny number of huge spenders, nicknamed <b>"whales"</b>, pay for almost everything. A fair host welcomes everyone; a greedy one starts <i>pressuring</i> guests for bigger envelopes. Where you draw that line is the ethics question.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Definition</div>
+        <p><b>Player spending tiers</b> (industry slang): <b>free players</b> (never pay, but provide audience &amp; community), <b>minnows</b> (small spenders), <b>dolphins</b> (regular medium spenders), and <b>whales</b> (rare, very high spenders who often generate the majority of revenue).</p>
+        <p><b>Hybrid monetization</b> mixes models — e.g. free download + ads + IAP + a battle pass — to earn from every type of player at once. Most top mobile games are hybrid.</p>
+        <p style="margin-top:8px"><b>Dark patterns</b> are manipulative designs that exploit psychology to push spending: fake countdown timers, <b>loot boxes</b> (random paid rewards — legally considered gambling in some countries), pay-to-win pressure, and confusing "soft currencies" that hide real prices. Ethical design avoids these; it monetizes through <i>fair value</i> (cosmetics, convenience, optional rewards), not pressure or deception.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Worked Example — the whale reality</div>
+        <p>A game has <b>1,000,000</b> players. Only 5% (50,000) ever pay. Of those payers, the top 10% are whales:</p>
+        <table class="explain">
+          <tr><th>Segment</th><th>Players</th><th>Share of revenue</th></tr>
+          <tr><td>Free (never pay)</td><td>950,000 (95%)</td><td>0% directly (but watch ads, invite friends)</td></tr>
+          <tr><td>Minnows + Dolphins</td><td>45,000</td><td>~30%</td></tr>
+          <tr><td><b>Whales</b> (top spenders)</td><td><b>5,000 (0.5%)</b></td><td><span class="hl">~70%</span></td></tr>
+        </table>
+        <p>So <b>half a percent</b> of the player base can fund most of the game. This is powerful — but it's also exactly why some studios slide into manipulative tactics aimed at whales. A good developer designs so that spending is <i>optional and fair</i>, keeping the 95% free players happy (they're the community that attracts the spenders in the first place).</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Real-Life Implication</div>
+        <p>Belgium and the Netherlands have <b>banned certain loot boxes</b> as gambling; many countries now force games to display the <i>odds</i> of random rewards. App stores require clear pricing and easy subscription cancellation. As a developer you carry real responsibility — especially because many players are children. The lesson for your future studio: choose a model that's profitable <i>and</i> respects your players, because trust is what keeps a free game alive for years.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — Whale Revenue Distribution</div>
+        <div class="stage">
+          <canvas id="cv6" width="820" height="320"></canvas>
+          <div class="controls">
+            <button onclick="A6.play()">▶ Reveal</button>
+            <button class="ghost" onclick="A6.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="read6">press Reveal</div>
+          <div class="seeing">
+            <b>What you are seeing:</b> Two bars per segment. The <b>left bar (blue)</b> is the <i>share of players</i>; the <b>right bar (gold)</b> is the <i>share of revenue</i>. As they animate, the inversion appears: <b>free players</b> are almost the whole population but a thin money bar, while <b>whales</b> are a sliver of players yet a towering money bar — the famous "tiny few pay for the many".
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= QUIZ ================= -->
+    <section id="quiz">
+      <h2>✅ Test Yourself</h2>
+      <div class="quiz">
+        <div class="q">
+          <p><strong>Q1.</strong> A store takes a <b>30%</b> cut. You sell a game for Rs 2,000. How much do <i>you</i> receive per sale?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Store keeps 2,000 × 0.30 = Rs 600. You receive 2,000 − 600 = <b>Rs 1,400</b>.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q2.</strong> What is the difference between a <b>consumable</b> and a <b>non-consumable</b> in-app purchase?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">A <b>consumable</b> is used up and must be bought again (e.g. 100 gems, a potion). A <b>non-consumable</b> is bought once and owned forever (e.g. unlocking a character, removing ads).</div>
+        </div>
+        <div class="q">
+          <p><strong>Q3.</strong> A free game shows <b>300,000</b> ad impressions in a day at an eCPM of <b>Rs 200</b>. What's the ad revenue for that day?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Revenue = (300,000 ÷ 1,000) × 200 = 300 × 200 = <b>Rs 60,000</b>.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q4.</strong> Which ad format do players usually like the most, and why?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>Rewarded video</b> — it is optional (the player chooses to watch) and gives a reward in return, so it doesn't feel forced. It also tends to have the highest eCPM.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q5.</strong> In free-to-play games, what is a <b>"whale"</b>?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">A very rare, very high-spending player. Whales are a tiny fraction of the player base but often generate the majority of a game's revenue.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q6.</strong> Why might a developer choose <b>Epic Games Store (12% cut)</b> over <b>Steam (30% cut)</b> — and what's the catch?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">A lower cut means the developer keeps more of each sale. <b>The catch:</b> Steam has a far larger built-in audience, so a smaller cut on a smaller crowd can still earn <i>less</i> in total. Audience size matters as much as the percentage.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SUMMARY ================= -->
+    <section id="summary">
+      <div class="summary">
+        <h2>⭐ Key Takeaways</h2>
+        <ul>
+          <li><b>Stores</b> (Google Play, App Store, Steam, Epic, consoles, itch.io) host your game and take a <b>cut</b> (~12–30%) in exchange for their audience and infrastructure.</li>
+          <li><b>Premium</b> = pay once, money up-front, smaller crowd. <b>Free-to-Play</b> = free download, huge crowd, money from a paying minority over time.</li>
+          <li><b>In-App Purchases</b> come in three types — consumable, non-consumable, subscription. Conversion rate (often 1–5%) drives F2P income.</li>
+          <li><b>Ads</b> earn via <code>(impressions ÷ 1000) × eCPM</code>; rewarded video is the player-friendly, high-earning format.</li>
+          <li><b>Subscriptions, battle passes &amp; DLC</b> turn a one-time game into an ongoing service with repeating revenue.</li>
+          <li>Most top games are <b>hybrid</b>. A few <b>whales</b> fund most revenue — so design monetization that is <b>fair and honest</b>, avoiding dark patterns and pay-to-win.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>Game Development · ADP CS (Semester IV) · Prepared by [Tahir] — feel free to edit the lecture number / name.</footer>
+  </main>
+</div>
+
+<script>
+/* ---------- copy button (kept for any code panels) ---------- */
+function copyCode(btn){
+  const code = btn.parentElement.querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1200)});
+}
+
+/* ---------- sidebar active highlight ---------- */
+const links=[...document.querySelectorAll('#nav a')];
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.toggle('active', l.getAttribute('href')==='#'+e.target.id));
+}})},{rootMargin:'-25% 0px -65% 0px'});
+document.querySelectorAll('section,#objectives').forEach(s=>obs.observe(s));
+
+/* ---------- canvas helper (sharp on hi-dpi) ---------- */
+function setup(id,h){
+  const cv=document.getElementById(id), ctx=cv.getContext('2d');
+  cv.style.display='block'; cv.style.width='100%'; cv.style.height=h+'px';
+  function fit(){
+    const dpr=window.devicePixelRatio||1;
+    const w=cv.clientWidth||cv.parentElement.clientWidth||820;
+    cv.width=Math.max(1,Math.round(w*dpr));
+    cv.height=Math.max(1,Math.round(h*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  fit();
+  return {cv,ctx,fit,W:()=>cv.clientWidth||cv.parentElement.clientWidth||820,H:()=>h};
+}
+const fmt=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+
+/* =====================================================================
+   ANIM 1 — Revenue Split Visualizer (coins → store jar / dev jar)
+===================================================================== */
+const A1=(function(){
+  const S=setup('cv1',300), ctx=S.ctx, read=document.getElementById('read1');
+  let price=1500, cut=30, coins=[], raf=null, storeCount=0, devCount=0, tick=0;
+  function spawn(){ coins.push({x:S.W()/2+(Math.random()*40-20), y:-10, vy:1.6+Math.random(), sorted:false, side:null}); }
+  function loop(){
+    const W=S.W(),H=S.H();
+    ctx.clearRect(0,0,W,H);
+    // jars
+    const jarY=H-90, jarH=80, jarW=120;
+    const sx=W*0.22, dx=W*0.74;
+    // splitter
+    ctx.fillStyle='#ddd6fe'; ctx.fillRect(W/2-70,150,140,16);
+    ctx.fillStyle='#6d28d9'; ctx.font='13px Inter'; ctx.textAlign='center';
+    ctx.fillText('SPLITTER  ('+cut+'% store / '+(100-cut)+'% you)', W/2, 145);
+    // draw jars
+    function jar(cx,label,col,count,max){
+      ctx.strokeStyle='#c4b5fd'; ctx.lineWidth=2;
+      ctx.strokeRect(cx-jarW/2,jarY,jarW,jarH);
+      const fillH=Math.min(jarH-4,(count/Math.max(max,1))*(jarH-4));
+      ctx.fillStyle=col; ctx.fillRect(cx-jarW/2+2,jarY+jarH-2-fillH,jarW-4,fillH);
+      ctx.fillStyle='#241b3a'; ctx.font='600 13px Poppins'; ctx.fillText(label,cx,jarY+jarH+20);
+    }
+    const maxC=Math.max(storeCount,devCount,8);
+    jar(sx,'STORE','#f87171',storeCount,maxC);
+    jar(dx,'YOU','#34d399',devCount,maxC);
+    // animate coins
+    tick++; if(tick%18===0) spawn();
+    coins.forEach(c=>{
+      if(!c.sorted){
+        c.y+=c.vy;
+        if(c.y>158){ c.sorted=true; c.side=(Math.random()*100<cut)?'s':'d';
+          c.tx=(c.side==='s'?sx:dx); }
+      } else {
+        c.x+=(c.tx-c.x)*0.12; c.y+=(jarY+20-c.y)*0.12;
+        if(Math.abs(c.x-c.tx)<3 && c.y>jarY+10){ c.done=true;
+          if(c.side==='s')storeCount++; else devCount++; }
+      }
+      // coin
+      ctx.beginPath(); ctx.arc(c.x,c.y,9,0,7);
+      ctx.fillStyle=c.side==='s'?'#f87171':(c.side==='d'?'#34d399':'#fbbf24');
+      ctx.fill(); ctx.strokeStyle='#b45309'; ctx.lineWidth=1; ctx.stroke();
+    });
+    coins=coins.filter(c=>!c.done);
+    const storeRs=price*cut/100, devRs=price*(100-cut)/100;
+    read.textContent='Price '+fmt(price)+'  →  Store keeps '+fmt(storeRs)+'  ·  YOU get '+fmt(devRs);
+    raf=requestAnimationFrame(loop);
+  }
+  function start(){ if(!raf) loop(); }
+  return {
+    setPrice(v){price=v; document.getElementById('a1price').value=v; start();},
+    setCut(v){cut=v; document.getElementById('a1cut').value=v; start();},
+    steam(){this.setCut(30);}, gp(){this.setCut(15);}, epic(){this.setCut(12);},
+    reset(){coins=[];storeCount=0;devCount=0;tick=0; start();}
+  };
+})();
+A1.reset();
+
+/* =====================================================================
+   ANIM 2 — Revenue over time: Premium vs F2P (two curves)
+===================================================================== */
+const A2=(function(){
+  const S=setup('cv2',320), ctx=S.ctx, read=document.getElementById('read2');
+  let month=0, raf=null, premTot=0, f2pTot=0, premPts=[], f2pPts=[];
+  const MAXM=24;
+  // monthly revenue shapes (relative units)
+  function premRev(m){ return 100*Math.exp(-m/3); }                 // big spike, fast decay
+  function f2pRev(m){ return 18*(1-Math.exp(-m/4)) + m*0.6; }       // grows & sustains
+  function draw(){
+    const W=S.W(),H=S.H(), padL=50,padB=40,padT=20;
+    ctx.clearRect(0,0,W,H);
+    // axes
+    ctx.strokeStyle='#e6def5'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-15,H-padB); ctx.stroke();
+    ctx.fillStyle='#6b6486'; ctx.font='12px Inter'; ctx.textAlign='center';
+    ctx.fillText('Months since launch', (W+padL)/2, H-10);
+    ctx.save(); ctx.translate(14,(H)/2); ctx.rotate(-Math.PI/2); ctx.fillText('Monthly revenue',0,0); ctx.restore();
+    const xAt=m=>padL+(m/MAXM)*(W-padL-15);
+    const yAt=v=>H-padB-(v/110)*(H-padB-padT);
+    function curve(pts,col){
+      ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath();
+      pts.forEach((p,i)=> i?ctx.lineTo(xAt(p.m),yAt(p.v)):ctx.moveTo(xAt(p.m),yAt(p.v)));
+      ctx.stroke();
+      if(pts.length){const last=pts[pts.length-1];
+        ctx.fillStyle=col; ctx.beginPath(); ctx.arc(xAt(last.m),yAt(last.v),4,0,7); ctx.fill();}
+    }
+    curve(premPts,'#7c3aed'); curve(f2pPts,'#0ea5a4');
+    // legend
+    ctx.textAlign='left'; ctx.font='600 13px Poppins';
+    ctx.fillStyle='#7c3aed'; ctx.fillText('■ Premium', W-150, 24);
+    ctx.fillStyle='#0ea5a4'; ctx.fillText('■ Free-to-Play', W-150, 42);
+  }
+  function step(){
+    if(month<=MAXM){
+      premPts.push({m:month,v:premRev(month)});
+      f2pPts.push({m:month,v:f2pRev(month)});
+      premTot+=premRev(month); f2pTot+=f2pRev(month);
+      const lead = f2pTot>premTot ? 'F2P now AHEAD ✅' : 'Premium still ahead';
+      read.textContent='Month '+month+' / '+MAXM+'   ·   Premium total '+Math.round(premTot)+'   ·   F2P total '+Math.round(f2pTot)+'   ·   '+lead;
+      month++;
+    }
+    draw();
+  }
+  function loop(){ step(); if(month<=MAXM) raf=setTimeout(()=>requestAnimationFrame(loop), 380/( (window._a2spd||5) )); else raf=null; }
+  const api={ speed:5,
+    play(){ if(raf)return; window._a2spd=this.speed; loop(); },
+    pause(){ clearTimeout(raf); raf=null; },
+    reset(){ this.pause(); month=0;premTot=0;f2pTot=0;premPts=[];f2pPts=[]; draw(); read.textContent='month 0 — press Play'; }
+  };
+  Object.defineProperty(api,'speed',{set(v){window._a2spd=v;},get(){return window._a2spd||5;}});
+  api.reset(); return api;
+})();
+
+/* =====================================================================
+   ANIM 3 — Conversion funnel (100 dots, few turn gold)
+===================================================================== */
+const A3=(function(){
+  const S=setup('cv3',320), ctx=S.ctx, read=document.getElementById('read3');
+  let conv=2, spend=800, dots=[], raf=null, revealed=0;
+  function build(){
+    dots=[]; const cols=20, rows=5, W=S.W();
+    const gx=(W-560)/2;
+    for(let i=0;i<100;i++){ dots.push({x:gx+ (i%cols)*28+30, y:60+Math.floor(i/cols)*34, gold:false, t:i}); }
+    // pick payers
+    const payers=Math.round(conv); // out of 100 dots, conv% = conv dots
+    let chosen=new Set(); while(chosen.size<payers){ chosen.add(Math.floor(Math.random()*100)); }
+    dots.forEach((d,i)=> d.isPayer=chosen.has(i));
+  }
+  function draw(){
+    const W=S.W(),H=S.H();
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#241b3a'; ctx.font='600 15px Poppins'; ctx.textAlign='center';
+    ctx.fillText('100 representative players', W/2, 34);
+    dots.forEach((d,i)=>{
+      const lit = d.isPayer && i<revealed*100/100 ? false:false; // placeholder
+    });
+    dots.forEach((d,i)=>{
+      ctx.beginPath(); ctx.arc(d.x,d.y,9,0,7);
+      ctx.fillStyle = d.gold ? '#eab308' : '#cbd5e1';
+      ctx.fill();
+      if(d.gold){ ctx.strokeStyle='#b45309'; ctx.lineWidth=2; ctx.stroke(); }
+    });
+    // revenue bar
+    const payers=dots.filter(d=>d.gold).length;
+    const totalPlayers=100000, scaledPayers=Math.round(totalPlayers*conv/100);
+    const rev=scaledPayers*spend;
+    const barY=H-58, barW=W-100;
+    ctx.fillStyle='#ede9fe'; ctx.fillRect(50,barY,barW,28);
+    ctx.fillStyle='#7c3aed'; ctx.fillRect(50,barY, barW*Math.min(1, payers/15), 28);
+    ctx.fillStyle='#241b3a'; ctx.font='13px Inter'; ctx.textAlign='left';
+    ctx.fillText('Gold payers: '+payers+' / 100', 50, barY-8);
+    read.textContent='At '+conv+'% conversion on 100,000 players → '+scaledPayers.toLocaleString('en-PK')+' payers × '+fmt(spend)+' = '+fmt(rev)+' gross';
+  }
+  function loop(){
+    const next=dots.find(d=>d.isPayer && !d.gold);
+    if(next){ next.gold=true; draw(); raf=setTimeout(()=>requestAnimationFrame(loop),260); }
+    else { draw(); raf=null; }
+  }
+  return {
+    play(){ if(raf)return; if(dots.every(d=>!d.isPayer||d.gold)) this.reset(); loop(); },
+    setConv(v){conv=v; this.reset();},
+    setSpend(v){spend=v; draw();},
+    reset(){ if(raf){clearTimeout(raf);raf=null;} build(); revealed=0; draw(); }
+  };
+})();
+A3.reset();
+
+/* =====================================================================
+   ANIM 4 — Ad formats in a phone + live earnings
+===================================================================== */
+const A4=(function(){
+  const S=setup('cv4',340), ctx=S.ctx, read=document.getElementById('read4');
+  let mode=null, ecpm=300, raf=null, earnings=0, impressions=0, watch=0, coinsPop=[];
+  function phone(x,y,w,h){
+    ctx.fillStyle='#fff'; ctx.strokeStyle='#7c3aed'; ctx.lineWidth=3;
+    roundRect(x,y,w,h,18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#ede9fe'; roundRect(x+10,y+30,w-20,h-60,8); ctx.fill();
+    ctx.fillStyle='#a78bfa'; ctx.fillRect(x+w/2-18,y+12,36,5); // speaker
+  }
+  function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function draw(){
+    const W=S.W(),H=S.H();
+    ctx.clearRect(0,0,W,H);
+    const px=40,py=30,pw=170,ph=280;
+    phone(px,py,pw,ph);
+    const sx=px+10, sy=py+30, sw=pw-20, sh=ph-60;
+    ctx.fillStyle='#6b6486'; ctx.font='12px Inter'; ctx.textAlign='center';
+    if(!mode){ ctx.fillText('game screen', px+pw/2, py+ph/2); }
+    if(mode==='banner'){
+      ctx.fillStyle='#c4b5fd'; ctx.fillText('game playing…', px+pw/2, py+ph/2-10);
+      ctx.fillStyle='#f59e0b'; ctx.fillRect(sx,sy+sh-34,sw,30);
+      ctx.fillStyle='#fff'; ctx.font='600 12px Poppins'; ctx.fillText('AD — banner', px+pw/2, sy+sh-15);
+    }
+    if(mode==='interstitial'){
+      ctx.fillStyle='#7c3aed'; ctx.fillRect(sx,sy,sw,sh);
+      ctx.fillStyle='#fff'; ctx.font='600 14px Poppins'; ctx.fillText('FULL-SCREEN', px+pw/2, sy+sh/2-8);
+      ctx.fillText('AD', px+pw/2, sy+sh/2+14);
+      ctx.font='11px Inter'; ctx.fillText('(between levels)', px+pw/2, sy+sh/2+40);
+    }
+    if(mode==='rewarded'){
+      ctx.fillStyle='#0ea5a4'; ctx.fillRect(sx,sy,sw,sh*0.6);
+      ctx.fillStyle='#fff'; ctx.font='600 13px Poppins'; ctx.fillText('▶ VIDEO AD', px+pw/2, sy+sh*0.3);
+      // watch bar
+      ctx.fillStyle='#e5e7eb'; ctx.fillRect(sx,sy+sh*0.62,sw,12);
+      ctx.fillStyle='#16a34a'; ctx.fillRect(sx,sy+sh*0.62,sw*(watch/100),12);
+      ctx.fillStyle='#241b3a'; ctx.font='11px Inter'; ctx.fillText('watching '+Math.round(watch)+'%', px+pw/2, sy+sh*0.78);
+      if(watch>=100){ ctx.fillStyle='#16a34a'; ctx.font='600 12px Poppins'; ctx.fillText('🪙 Reward given!', px+pw/2, sy+sh*0.92);}
+    }
+    // earnings panel (right)
+    const ex=W*0.42;
+    ctx.textAlign='left'; ctx.fillStyle='#241b3a'; ctx.font='600 16px Poppins';
+    ctx.fillText('Live ad earnings', ex, 60);
+    ctx.font='13px Inter'; ctx.fillStyle='#6b6486';
+    ctx.fillText('Format: '+(mode||'—'), ex, 90);
+    ctx.fillText('eCPM: '+fmt(ecpm)+' per 1,000 views', ex, 114);
+    ctx.fillText('Impressions counted: '+impressions, ex, 138);
+    ctx.fillStyle='#7c3aed'; ctx.font='700 26px Poppins';
+    ctx.fillText(fmt(earnings), ex, 180);
+    ctx.fillStyle='#6b6486'; ctx.font='12px Inter';
+    ctx.fillText('formula: (impressions ÷ 1000) × eCPM', ex, 206);
+    // coins pop
+    coinsPop.forEach(c=>{ c.y-=2; c.life--; ctx.globalAlpha=Math.max(0,c.life/40);
+      ctx.fillStyle='#eab308'; ctx.beginPath(); ctx.arc(c.x,c.y,7,0,7); ctx.fill(); ctx.globalAlpha=1;});
+    coinsPop=coinsPop.filter(c=>c.life>0);
+  }
+  function impression(mult){ impressions++; earnings += (ecpm/1000)*mult; }
+  function loop(){
+    if(mode==='banner'){ if(Math.random()<0.05){impression(0.3);} }
+    if(mode==='interstitial'){ if(Math.random()<0.02){impression(1);} }
+    if(mode==='rewarded'){
+      watch+=1.4;
+      if(watch>=100){ impression(2.2);
+        coinsPop.push({x:120,y:200,life:40},{x:140,y:210,life:40});
+        watch=0; }
+    }
+    draw(); raf=requestAnimationFrame(loop);
+  }
+  function start(){ if(!raf) loop(); }
+  return {
+    show(m){ mode=m; watch=0; start(); },
+    setEcpm(v){ecpm=v; draw();},
+    reset(){ mode=null; earnings=0; impressions=0; watch=0; coinsPop=[]; draw(); read.textContent='choose an ad format'; }
+  };
+})();
+A4.reset();
+
+/* =====================================================================
+   ANIM 5 — Battle Pass progression (free vs premium track)
+===================================================================== */
+const A5=(function(){
+  const S=setup('cv5',320), ctx=S.ctx, read=document.getElementById('read5');
+  const TIERS=10; let xp=0, tier=0, prem=false, raf=null;
+  function draw(){
+    const W=S.W(),H=S.H();
+    ctx.clearRect(0,0,W,H);
+    const padL=40, padR=20, trackW=W-padL-padR, step=trackW/TIERS;
+    const freeY=110, premY=200;
+    ctx.font='600 14px Poppins'; ctx.textAlign='left';
+    ctx.fillStyle='#64748b'; ctx.fillText('FREE TRACK (everyone)', padL, freeY-40);
+    ctx.fillStyle='#b45309'; ctx.fillText('PREMIUM TRACK (Rs 600 pass)'+(prem?'  ✔ owned':'  — locked'), padL, premY-40);
+    for(let i=0;i<TIERS;i++){
+      const cx=padL+step*i+step/2;
+      // free reward
+      const fUnlocked=i<tier;
+      ctx.fillStyle=fUnlocked?'#94a3b8':'#e2e8f0';
+      roundRect(cx-18,freeY-18,36,36,8); ctx.fill();
+      ctx.fillStyle=fUnlocked?'#fff':'#94a3b8'; ctx.textAlign='center'; ctx.font='12px Inter';
+      ctx.fillText(fUnlocked?'★':'?', cx, freeY+4);
+      // premium reward
+      const pUnlocked=i<tier && prem;
+      ctx.fillStyle=pUnlocked?'#eab308':(prem?'#fde68a':'#f1f5f9');
+      roundRect(cx-18,premY-18,36,36,8); ctx.fill();
+      if(!prem){ ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1; ctx.stroke(); }
+      ctx.fillStyle=pUnlocked?'#7c3a00':'#cbd5e1'; ctx.font='13px Inter';
+      ctx.fillText(pUnlocked?'🏆':(prem?'?':'🔒'), cx, premY+5);
+      // tier number
+      ctx.fillStyle='#64748b'; ctx.font='11px Inter'; ctx.fillText('T'+(i+1), cx, premY+40);
+    }
+    // marker / xp bar
+    const mx=padL+ (tier/TIERS)*trackW + (xp%1)*step;
+    ctx.strokeStyle='#7c3aed'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(mx,freeY-30); ctx.lineTo(mx,premY+25); ctx.stroke();
+    ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.arc(mx,freeY-34,5,0,7); ctx.fill();
+    // xp bar bottom
+    const barY=H-34;
+    ctx.fillStyle='#ede9fe'; ctx.fillRect(padL,barY,trackW,14);
+    ctx.fillStyle='#7c3aed'; ctx.fillRect(padL,barY,(xp/TIERS)*trackW,14);
+    read.textContent='tier '+tier+' / '+TIERS+'  ·  '+(prem?'PREMIUM pass (gold rewards unlocking 🏆)':'free pass (gold rewards locked 🔒)');
+  }
+  function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function loop(){
+    xp+=0.03; tier=Math.min(TIERS,Math.floor(xp));
+    draw();
+    if(tier<TIERS) raf=requestAnimationFrame(loop); else raf=null;
+  }
+  return {
+    play(){ if(raf)return; if(tier>=TIERS){xp=0;tier=0;} loop(); },
+    pause(){ if(raf){cancelAnimationFrame(raf);raf=null;} },
+    setPrem(v){ prem=v; draw(); },
+    reset(){ this.pause(); xp=0;tier=0; draw(); }
+  };
+})();
+A5.reset();
+
+/* =====================================================================
+   ANIM 6 — Whale distribution (players% vs revenue% per segment)
+===================================================================== */
+const A6=(function(){
+  const S=setup('cv6',320), ctx=S.ctx, read=document.getElementById('read6');
+  const segs=[
+    {name:'Free players', players:95, rev:0,  col:'#94a3b8'},
+    {name:'Minnows',      players:3.5,rev:8,  col:'#60a5fa'},
+    {name:'Dolphins',     players:1, rev:22, col:'#34d399'},
+    {name:'Whales',       players:0.5,rev:70, col:'#eab308'}
+  ];
+  let prog=0, raf=null;
+  function draw(){
+    const W=S.W(),H=S.H(), padL=120, padT=40, gap=24;
+    ctx.clearRect(0,0,W,H);
+    ctx.font='600 14px Poppins'; ctx.textAlign='left'; ctx.fillStyle='#241b3a';
+    ctx.fillText('Share of PLAYERS', padL, 26);
+    ctx.fillStyle='#b45309'; ctx.fillText('Share of REVENUE', W-200, 26);
+    const rowH=(H-padT-40)/segs.length, maxW=(W-padL-220);
+    segs.forEach((s,i)=>{
+      const y=padT+i*rowH;
+      ctx.fillStyle='#241b3a'; ctx.font='13px Inter'; ctx.textAlign='right';
+      ctx.fillText(s.name, padL-12, y+rowH/2+4);
+      // players bar (blue, grows left→right)
+      const pw=(s.players/100)*maxW*prog;
+      ctx.fillStyle='#60a5fa'; roundRect(padL,y+6,Math.max(2,pw),rowH/2-8,5); ctx.fill();
+      ctx.fillStyle='#1e3a8a'; ctx.font='11px Inter'; ctx.textAlign='left';
+      ctx.fillText(s.players+'%', padL+pw+6, y+rowH/2-2);
+      // revenue bar (gold)
+      const rw=(s.rev/100)*maxW*prog;
+      ctx.fillStyle=s.col; roundRect(padL,y+rowH/2,Math.max(2,rw),rowH/2-8,5); ctx.fill();
+      ctx.fillStyle='#7c3a00'; ctx.fillText(s.rev+'%', padL+rw+6, y+rowH-6);
+    });
+    read.textContent=prog<1?'revealing…':'Whales = 0.5% of players but ~70% of revenue. Free players = 95% of players, 0% direct — yet they ARE the community.';
+  }
+  function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function loop(){ prog=Math.min(1,prog+0.02); draw(); if(prog<1) raf=requestAnimationFrame(loop); else raf=null; }
+  return {
+    play(){ if(raf)return; if(prog>=1)prog=0; loop(); },
+    reset(){ if(raf){cancelAnimationFrame(raf);raf=null;} prog=0; draw(); read.textContent='press Reveal'; }
+  };
+})();
+A6.reset();
+</script>
+</body>
+</html>

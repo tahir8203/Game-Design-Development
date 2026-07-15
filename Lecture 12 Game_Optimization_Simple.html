@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Optimization — Easy Interactive Lecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f7ff; --panel:#ffffff; --card:#ffffff; --ink:#16203a;
+  --muted:#5b6485; --faint:#8a93a8;
+  --accent:#7c3aed; --accent2:#0891b2;
+  --good:#10b981; --warn:#f59e0b; --bad:#ef4444;
+  --analogy:#f59e0b; --def:#2563eb; --example:#0ea5a4; --real:#e11d8f; --anim:#7c3aed;
+  --code-bg:#f1f5fb; --line:#dbe2f0;
+  --mono:'JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;font-size:17px;line-height:1.7}
+h1,h2,h3{font-family:'Poppins',sans-serif;line-height:1.25}
+code,pre{font-family:var(--mono)}
+
+.layout{display:flex;min-height:100vh}
+.sidebar{position:sticky;top:0;align-self:flex-start;width:265px;height:100vh;overflow:auto;
+  background:var(--panel);padding:22px 16px;border-right:1px solid var(--line)}
+.sidebar h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.nav a{display:flex;gap:8px;color:var(--ink);text-decoration:none;padding:8px 11px;border-radius:10px;margin:3px 0;font-size:14.5px;transition:.18s}
+.nav a .num{font-family:var(--mono);font-size:11px;color:var(--faint);width:20px;flex-shrink:0}
+.nav a:hover{background:var(--bg)}
+.nav a.active{background:var(--accent);color:#fff;font-weight:600}
+.nav a.active .num{color:#fff}
+.content{flex:1;max-width:980px;margin:0 auto;padding:30px 40px 130px}
+
+.hero{background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:22px;padding:38px;margin-bottom:30px;color:#fff}
+.hero .eyebrow{opacity:.92;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+.hero h1{margin:10px 0 8px;font-size:40px;line-height:1.1}
+.hero p{margin:0;opacity:.96;font-size:18px;max-width:640px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.hero .chips span{background:rgba(255,255,255,.18);padding:7px 13px;border-radius:30px;font-size:14px;font-weight:600}
+
+.objectives{background:var(--panel);border-left:5px solid var(--accent2);border-radius:14px;padding:20px 24px;margin-bottom:26px}
+.objectives h3{margin:0 0 10px}
+.objectives ul{margin:0;padding-left:20px}
+.objectives li{margin:5px 0}
+
+section{scroll-margin-top:18px;margin:46px 0;border-bottom:1px solid var(--line);padding-bottom:30px}
+section:last-child{border-bottom:none}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:12.5px}
+section>h2{font-size:27px;margin:6px 0 8px}
+.lead{font-size:18px;color:var(--muted);margin-bottom:6px}
+
+.block{background:var(--card);border-radius:14px;padding:16px 20px;margin:14px 0;border-left:5px solid var(--line);box-shadow:0 1px 3px rgba(20,30,60,.05)}
+.block .tag{font-weight:700;font-family:'Poppins';display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:15.5px}
+.b-analogy{border-left-color:var(--analogy)} .b-analogy .tag{color:var(--analogy)}
+.b-def{border-left-color:var(--def)} .b-def .tag{color:var(--def)}
+.b-example{border-left-color:var(--example)} .b-example .tag{color:var(--example)}
+.b-real{border-left-color:var(--real)} .b-real .tag{color:var(--real)}
+.b-anim{border-left-color:var(--anim)} .b-anim .tag{color:var(--anim)}
+
+.codewrap{position:relative;margin:12px 0}
+pre{background:var(--code-bg);color:#1f2937;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;margin:0;font-size:14.5px;line-height:1.6}
+.copybtn{position:absolute;top:9px;right:9px;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:5px 11px;cursor:pointer;font-size:12.5px;font-weight:600}
+.copybtn:active{transform:scale(.96)}
+
+table.explain{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+table.explain th,table.explain td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.explain th{background:var(--bg)}
+table.explain td:first-child{width:44px;text-align:center;color:var(--muted)}
+table.explain code{color:var(--accent2)}
+
+/* animation explain box */
+.seebox{background:#fff7ec;border:1px solid #f5d9a8;border-left:5px solid var(--warn);border-radius:12px;padding:14px 18px;margin:12px 0}
+.seebox .h{font-weight:700;color:#b45309;margin-bottom:6px;font-family:'Poppins'}
+.seebox ul,.seebox ol{margin:6px 0 0 18px}
+.seebox li{margin:4px 0}
+.seebox .try{margin-top:8px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:8px 12px;color:#047857;font-weight:600}
+
+.stage{background:#eef3fb;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+canvas{max-width:100%;display:block;border-radius:10px;background:#fff;margin:0 auto}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:13px}
+.controls button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:8px 15px;cursor:pointer;font-weight:600;font-size:14px}
+.controls button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.controls button.tg.on{background:var(--good)}
+.controls button:active{transform:scale(.97)}
+.controls label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.controls input[type=range]{accent-color:var(--accent)}
+.readout{margin-top:11px;font-family:var(--mono);color:var(--ink);font-size:14px;display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.readout .v{font-weight:700}
+.readout .good{color:var(--good)} .readout .bad{color:var(--bad)} .readout .warn{color:var(--warn)}
+
+.quiz{background:var(--panel);border-radius:14px;padding:8px 24px}
+.q{margin:16px 0;border-bottom:1px solid var(--line);padding-bottom:16px}
+.q:last-child{border-bottom:none}
+.q .ans{display:none;margin-top:10px;color:#047857;background:#ecfdf5;border-radius:8px;padding:9px 13px}
+.q.open .ans{display:block}
+.q button{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:8px;padding:5px 13px;cursor:pointer;font-size:13px;margin-top:8px}
+
+.glossary{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gword{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 15px}
+.gword b{color:var(--accent)}
+
+.summary{background:linear-gradient(135deg,var(--accent2),var(--accent));border-radius:18px;padding:26px;color:#fff}
+.summary h2{margin-top:0;color:#fff}
+.summary ul{margin:0;padding-left:20px}
+.summary li{margin:6px 0}
+footer{margin-top:40px;color:var(--muted);font-size:14px;text-align:center}
+
+@media(max-width:900px){
+  .sidebar{display:none}
+  .content{padding:22px 18px 90px}
+  .glossary{grid-template-columns:1fr}
+  .hero h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <h2>Contents</h2>
+    <nav class="nav" id="nav">
+      <a href="#objectives"><span class="num">🎯</span> Goals of this lecture</a>
+      <a href="#s-what"><span class="num">1</span> What is optimization?</a>
+      <a href="#s-fps"><span class="num">2</span> Pictures per second (FPS)</a>
+      <a href="#s-platform"><span class="num">3</span> Make it fit the device</a>
+      <a href="#s-profile"><span class="num">4</span> Find the real problem</a>
+      <a href="#s-draws"><span class="num">5</span> Fewer trips (batching)</a>
+      <a href="#s-cull"><span class="num">6</span> Skip what you can't see</a>
+      <a href="#s-lod"><span class="num">7</span> Less detail when far</a>
+      <a href="#s-tex"><span class="num">8</span> Smart pictures (textures)</a>
+      <a href="#s-overdraw"><span class="num">9</span> Don't paint twice</a>
+      <a href="#s-pool"><span class="num">10</span> Reuse, don't throw</a>
+      <a href="#s-physics"><span class="num">11</span> Easy physics</a>
+      <a href="#s-quality"><span class="num">12</span> Speed without ugliness</a>
+      <a href="#s-mobile"><span class="num">13</span> Phones get hot</a>
+      <a href="#s-play"><span class="num">🎮</span> Play & feel it</a>
+      <a href="#s-checklist"><span class="num">✅</span> Checklist</a>
+      <a href="#s-glossary"><span class="num">📚</span> Word list</a>
+      <a href="#s-quiz"><span class="num">📝</span> Test yourself</a>
+      <a href="#s-summary"><span class="num">⭐</span> Summary</a>
+    </nav>
+  </aside>
+
+  <!-- ===================== CONTENT ===================== -->
+  <main class="content">
+
+    <header class="hero">
+      <div class="eyebrow" style="color:#fff">Game Development · Lecture 12</div>
+      <h1>Game Optimization<br>Made Simple</h1>
+      <p>How to make a game run <strong>fast and smooth</strong> on the phone, laptop or console it will be played on — without making the game look ugly.</p>
+      <div class="chips">
+        <span>🎯 Target the device</span>
+        <span>🧪 13 simple animations</span>
+        <span>🎮 1 game you can play</span>
+        <span>🇵🇰 Easy desi examples</span>
+      </div>
+    </header>
+
+    <div class="objectives" id="objectives">
+      <h3>🎯 By the end of this lecture you will be able to…</h3>
+      <ul>
+        <li>Say in simple words what "game optimization" means.</li>
+        <li>Explain why a game needs to show many <b>pictures per second</b> to look smooth.</li>
+        <li>Name the most common tricks (batching, culling, LOD, pooling) and what each one does.</li>
+        <li>Understand why the <b>same</b> game must be tuned differently for a phone and a powerful PC.</li>
+        <li>Make a game faster <b>without</b> spoiling how it looks.</li>
+      </ul>
+    </div>
+
+    <!-- ============ 1. WHAT IS OPTIMIZATION ============ -->
+    <section id="s-what">
+      <div class="eyebrow">01 · The big idea</div>
+      <h2>What does "optimization" mean?</h2>
+      <p class="lead">It just means: <b>do the same job, but do it the smart way so it is faster and uses less power.</b></p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Imagine a boy filling water from a tap into a tank, one small glass at a time. It takes him all day. His older sister uses a <b>bucket and a pipe</b> — same tank gets full, but in a few minutes. She did not work harder. She worked <b>smarter</b>. Making a game faster is exactly this: the game still does its job, but in a cleverer way so it does not get tired (slow).</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Game optimization</b> = making a game use <b>less time</b>, <b>less memory</b> and <b>less battery</b> for each picture it draws on the screen, so it runs smoothly on the device you want — <b>and still looks good.</b></p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>Say the game has to draw <b>1000 trees</b>. The slow way is to tell the computer "draw a tree" 1000 separate times. The smart way is to say "draw all 1000 trees together in one go". Both show the same forest — but the smart way finishes much faster. (We will see this trick later as <b>batching</b>.)</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Games like <b>PUBG Mobile</b> run on both cheap phones and expensive phones. The makers optimised it so it still feels smooth on a low-price phone that many students in Pakistan use. Without optimization, the game would <b>hang (lag)</b> on those phones and no one could play.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Smart work vs too much work"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>A little runner is the game. When the work is <b>low</b>, he runs smoothly and the face stays <b style="color:var(--good)">green and happy 🙂</b> — the game feels smooth.</li>
+            <li>As you slide "How much work" to the right, the game has to do more. The runner starts <b>jerking</b> and the face turns <b style="color:var(--bad)">red and sad 🙁</b> — this is <b>lag</b>.</li>
+            <li>Optimization means pushing the slider <b>back to the left</b> by doing the work smartly, so the face stays green.</li>
+          </ul>
+          <div class="try">👉 Try it: drag the slider all the way right and watch the game start to stutter.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cWork"></canvas>
+          <div class="controls">
+            <button onclick="A.work.play()">▶ Play</button>
+            <button class="ghost" onclick="A.work.pause()">⏸ Pause</button>
+            <button class="ghost" onclick="A.work.reset()">↺ Reset</button>
+            <label>How much work
+              <input type="range" id="workLoad" min="1" max="10" value="3" oninput="A.work.extra.load=+this.value;A.work.redraw()">
+            </label>
+          </div>
+          <div class="readout" id="workRead">Status: smooth</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2. FPS ============ -->
+    <section id="s-fps">
+      <div class="eyebrow">02 · Why games feel smooth</div>
+      <h2>Pictures per second (FPS)</h2>
+      <p class="lead">A game is not really moving — it is showing many still pictures very fast, like a cartoon flip-book.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Take a small notebook and draw a stickman a little bit different on each page. Now flip the pages fast — the stickman looks like he is <b>walking</b>! If you flip the pages <b>slowly</b>, the walk looks <b>jerky and broken</b>. A game does the same thing: it flips screen-pictures very fast so things look like they are moving. <b>More pictures per second = smoother.</b></p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Frame</b> = one single picture on the screen.<br>
+        <b>FPS (Frames Per Second)</b> = how many pictures the game shows in one second.<br>
+        About <b>60 pictures per second</b> looks nice and smooth. Around <b>30</b> is okay. Below that, the game starts to look like a slideshow and feels laggy.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>If a video call on WhatsApp shows only a few pictures per second, your friend's face moves in jumps and looks frozen. If it shows many pictures per second, the face moves smoothly. Same idea — a game just has to <b>make</b> those pictures itself, very fast.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>When you watch a cricket match stream on a slow internet, it goes "slideshow" and you miss the ball. That low picture-rate is exactly what a badly optimised game feels like. Gamers love phones that can show high FPS because everything moves smoothly with no jerks and no lag.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Low FPS vs High FPS"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>The <b>top ball</b> moves using a <b>low</b> picture-rate. See how it <b>jumps</b> in big steps — that is jerky / laggy.</li>
+            <li>The <b>bottom ball</b> moves using a <b>high</b> picture-rate. It <b>glides</b> smoothly because we are showing many small steps.</li>
+            <li>Move the slider to set the picture-rate. The readout tells you "jerky", "okay" or "smooth".</li>
+          </ul>
+          <div class="try">👉 Try it: set the slider very low and watch the top ball teleport in chunks.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cFps"></canvas>
+          <div class="controls">
+            <button onclick="A.fps.play()">▶ Play</button>
+            <button class="ghost" onclick="A.fps.pause()">⏸ Pause</button>
+            <button class="ghost" onclick="A.fps.reset()">↺ Reset</button>
+            <label>Pictures per second
+              <input type="range" id="fpsRate" min="3" max="60" value="10" oninput="A.fps.extra.fps=+this.value;A.fps.redraw()">
+            </label>
+          </div>
+          <div class="readout" id="fpsRead">Pictures per second: 10 — looks: jerky</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. TARGET PLATFORM ============ -->
+    <section id="s-platform">
+      <div class="eyebrow">03 · Know your device</div>
+      <h2>Make the game fit the device</h2>
+      <p class="lead">A powerful PC can do a lot of work. A cheap phone can do much less. The game must match the device it will run on.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>A tailor (darzi) does not make the <b>same size</b> shirt for everyone. He measures each person and stitches it to <b>fit them</b>. A big shirt on a small child will drag on the floor. In the same way, a game must be "stitched to fit" the device — a heavy game made for a gaming PC will not fit on a small phone and will lag.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Target platform</b> = the device (or list of devices) you are making the game for: a gaming PC, a console like PlayStation, or a mobile phone. Each one has different <b>power</b>. We pick our settings to fit the <b>weakest</b> device we want to support, so even that one runs well.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>Same game, three setups: on a <b>strong PC</b> we show 5000 detailed trees with shadows. On a <b>console</b> we show 2000 trees. On a <b>budget phone</b> we show 500 simpler trees and turn shadows down. The player on each device gets a game that <b>feels smooth on their device.</b></p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>This is why mobile games have a "Graphics" setting (Low / Medium / High). On an old phone you pick Low so it does not lag; on a new phone you pick High for nicer visuals. The game is fitting itself to your device.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "One game, three devices"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Tap a device button: <b>Phone</b>, <b>Console</b> or <b>PC</b>.</li>
+            <li>The "power" bar shows how strong that device is. Stronger device = bigger bar.</li>
+            <li>The little game scene then draws <b>as many objects as that device can handle</b>. A weak phone draws few; a strong PC fills the screen — but all three stay smooth because each one matches its device.</li>
+          </ul>
+          <div class="try">👉 Try it: switch from PC to Phone and watch the scene get lighter to keep it smooth.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cPlat"></canvas>
+          <div class="controls">
+            <button class="tg" onclick="A.plat.setDev(0,this)">📱 Phone</button>
+            <button class="tg" onclick="A.plat.setDev(1,this)">🎮 Console</button>
+            <button class="tg on" onclick="A.plat.setDev(2,this)">🖥️ PC</button>
+            <button class="ghost" onclick="A.plat.play()">▶ Animate</button>
+            <button class="ghost" onclick="A.plat.pause()">⏸ Pause</button>
+          </div>
+          <div class="readout" id="platRead">Device: PC — drawing many objects</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4. PROFILING ============ -->
+    <section id="s-profile">
+      <div class="eyebrow">04 · Find before you fix</div>
+      <h2>Find the real problem first</h2>
+      <p class="lead">Before fixing a slow game, first find out <b>which part</b> is slow. Don't fix random things.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>If your stomach hurts, a good doctor does not give you medicine for your <b>foot</b>. He first <b>checks where the pain is</b>, then treats that spot. A game tool called a <b>profiler</b> is the doctor: it tells you which part of the game is eating the most time, so you fix the right thing.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p>A <b>profiler</b> is a tool inside the game engine (like Unity) that <b>measures</b> how much time each part of the game takes — graphics, physics, sound, AI, and so on — and shows it as bars. The <b>tallest bar</b> is your biggest problem. Fix that first.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>The profiler shows: Graphics = small, Sound = small, <b>Physics = very big</b>. So the physics is the troublemaker. There is no point making the sound faster — it was never the problem. We go fix the physics.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Every real studio profiles before shipping. It saves huge time. Guessing "maybe the shadows are slow" and changing them for a week — only to find it was something else — wastes the whole team's effort.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Find the tallest bar"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Each bar is one part of the game (Graphics, Physics, AI, Sound). Taller bar = it takes more time.</li>
+            <li>The <b>tallest bar blinks red</b> — that is the part slowing the whole game.</li>
+            <li>Press <b>"Fix biggest"</b>. That bar shrinks (we optimised it), and now a <b>different</b> bar becomes the tallest. Real optimization is repeating this: always attack the current biggest bar.</li>
+          </ul>
+          <div class="try">👉 Try it: keep pressing "Fix biggest" and watch the problem move around.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cProf"></canvas>
+          <div class="controls">
+            <button onclick="A.prof.fix()">🔧 Fix biggest</button>
+            <button class="ghost" onclick="A.prof.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="profRead">Biggest problem: Physics</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5. DRAW CALLS & BATCHING ============ -->
+    <section id="s-draws">
+      <div class="eyebrow">05 · The most useful trick</div>
+      <h2>Fewer trips: batching</h2>
+      <p class="lead">Every time the game tells the graphics card "draw this", it is like sending a worker on a trip. Many small trips are slow. A few big trips are fast.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Your mother sends you to the bazaar. The silly way: go once for sugar, come back, go again for tea, come back, go again for biscuits… ten trips for ten things! The smart way: take <b>one list and one bag</b>, get everything in <b>one trip</b>. Same shopping, far less walking. In games, joining many "draw" requests into one big request is called <b>batching</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p>A <b>draw call</b> is one instruction from the game to the graphics card to draw something. <b>Batching</b> means grouping many objects that look similar into a <b>single</b> draw call, so the graphics card gets fewer instructions and finishes faster.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example (Unity)</div>
+        <p>In Unity, if you mark objects that share the same look as <b>static</b> (they don't move), Unity can <b>batch</b> them together automatically.</p>
+        <div class="codewrap">
+          <button class="copybtn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Slow way: 1000 trees = up to 1000 draw calls (1000 trips)
+foreach (Tree t in trees)
+    Graphics.Draw(t);   // one separate trip each time
+
+// Fast way (Unity): tick "Static" on trees that don't move,
+// or use GPU instancing so all 1000 go in ONE trip.
+// In Unity Editor: select tree -> top-right "Static" checkbox.
+// Or in code, draw many copies in a single batched call:
+Graphics.DrawMeshInstanced(treeMesh, 0, treeMaterial, matrices);
+// matrices = positions of all 1000 trees, sent together = 1 trip</code></pre>
+        </div>
+        <table class="explain">
+          <tr><th>#</th><th>Line</th><th>Plain meaning</th></tr>
+          <tr><td>1</td><td><code>foreach … Graphics.Draw(t)</code></td><td>Draws each tree one by one — many trips, slow.</td></tr>
+          <tr><td>2</td><td><code>"Static" checkbox</code></td><td>Tells Unity "this never moves", so it can pack it with others.</td></tr>
+          <tr><td>3</td><td><code>DrawMeshInstanced(...)</code></td><td>Sends all 1000 tree positions in ONE trip — much faster.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Mobile games with lots of repeated objects (grass, bricks, coins, bullets) rely heavily on batching. It is often the <b>single biggest speed-up</b> you can get on a phone.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "One trip vs many trips"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>On the left is the game; on the right is the graphics card (the "kitchen"). The dots are objects to draw.</li>
+            <li>With batching <b>OFF</b>, a worker carries the objects <b>one at a time</b> — many slow trips. Count the trips in the readout.</li>
+            <li>Turn batching <b>ON</b>: the worker scoops them into <b>one tray</b> and makes very few trips. Same objects drawn, far fewer trips = faster.</li>
+          </ul>
+          <div class="try">👉 Try it: toggle batching ON and watch the "trips" number drop sharply.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cBatch"></canvas>
+          <div class="controls">
+            <button class="tg" id="batchBtn" onclick="A.batch.toggle(this)">Batching: OFF</button>
+            <button onclick="A.batch.play()">▶ Play</button>
+            <button class="ghost" onclick="A.batch.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="batchRead">Trips made: 0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. CULLING ============ -->
+    <section id="s-cull">
+      <div class="eyebrow">06 · Do less work</div>
+      <h2>Skip what the player can't see</h2>
+      <p class="lead">If something is not on the screen, don't draw it. Why waste effort on things nobody is looking at?</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Five guests said they are coming for dinner, but only two actually arrive. Do you cook food for all five? No — you cook for the two who came and save the rest. In a game, you only draw the things the camera can actually <b>see</b>, and skip everything behind you or off-screen. This skipping is called <b>culling</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Frustum culling:</b> the camera only sees a cone-shaped area in front of it. Anything outside that cone is <b>not drawn</b>.<br>
+        <b>Occlusion culling:</b> if a big wall or mountain is hiding objects behind it, those hidden objects are also <b>not drawn</b> — the player can't see them anyway.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>You are standing in a room facing the door. Behind you is a whole kitchen full of objects. The camera faces the door, so the kitchen behind you is <b>off-screen</b>. The game does not draw the kitchen — until you turn around and it comes into view.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Big open-world games (think large maps) draw only the small part around you. The rest of the huge world exists but is not drawn until you get close. Without culling, no phone could handle such big maps.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Only draw what the camera sees"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>The triangle is the <b>camera's view</b> (what it can see). Objects <b>inside</b> the triangle are drawn in full colour. Objects <b>outside</b> are greyed out — they are skipped.</li>
+            <li>Drag the <b>"Look around"</b> slider to rotate the camera. As objects enter the view they light up; as they leave, they grey out.</li>
+            <li>The readout shows <b>drawn vs skipped</b>. The more we skip, the faster the game.</li>
+          </ul>
+          <div class="try">👉 Try it: rotate the camera and watch objects switch between coloured (drawn) and grey (skipped).</div>
+        </div>
+        <div class="stage">
+          <canvas id="cCull"></canvas>
+          <div class="controls">
+            <label>Look around
+              <input type="range" id="cullAng" min="0" max="360" value="60" oninput="A.cull.extra.ang=+this.value;A.cull.redraw()">
+            </label>
+            <button class="ghost" onclick="A.cull.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="cullRead">Drawn: 0 · Skipped: 0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 7. LOD ============ -->
+    <section id="s-lod">
+      <div class="eyebrow">07 · Detail only where it counts</div>
+      <h2>Less detail when far away</h2>
+      <p class="lead">Things far away look tiny, so the player can't see their detail. So we draw far things <b>simpler</b>.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Look at a person standing right next to you — you can see their eyes, nose, every detail. Now look at a person standing very far across the ground — they look like a tiny dot; you can't see their face at all. So why draw all those face details for the faraway person? Nobody can see them! In games this is called <b>Level of Detail (LOD)</b>: near = full detail, far = simple shape.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Level of Detail (LOD)</b> = keeping a few versions of the same object: a <b>high-detail</b> version (many triangles) for when it is close, and <b>low-detail</b> versions (few triangles) for when it is far. The game swaps to a simpler version as the object moves away. <b>Polygon / triangle count</b> = how many tiny flat pieces make up a 3D shape; more triangles = more detail but more work.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example (Unity)</div>
+        <p>Unity has a built-in <b>LOD Group</b>. You give it 3 versions of a model and tell it the distances.</p>
+        <div class="codewrap">
+          <button class="copybtn" onclick="copyCode(this)">Copy</button>
+<pre><code>// Add a "LOD Group" component to the object in Unity.
+// LOD0 (close)  -> high detail model  (e.g. 10,000 triangles)
+// LOD1 (medium) -> medium model       (e.g.  2,000 triangles)
+// LOD2 (far)    -> simple model        (e.g.    300 triangles)
+// Unity automatically switches based on how far the camera is.
+// Result: far-away objects cost almost nothing to draw.</code></pre>
+        </div>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Racing and open-world games use LOD everywhere. The car you drive is super detailed; the cars and buildings far down the road are simple blobs — but at that distance they look fine, and the game stays fast.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Shape gets simpler as it moves away"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>A round object is built from triangles. The <b>distance</b> slider pretends to move it nearer or farther from the camera.</li>
+            <li>When it is <b>close</b>, the game draws <b>many</b> triangles (smooth circle). When it is <b>far</b>, it switches to <b>few</b> triangles (a rough shape).</li>
+            <li>Notice: when far, the rough shape <b>still looks okay</b> because it is small — but it costs much less to draw. The readout shows the triangle count dropping.</li>
+          </ul>
+          <div class="try">👉 Try it: slide distance to the right and watch the triangle count fall while it still looks fine.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cLod"></canvas>
+          <div class="controls">
+            <label>Distance (near → far)
+              <input type="range" id="lodDist" min="0" max="100" value="0" oninput="A.lod.extra.dist=+this.value;A.lod.redraw()">
+            </label>
+            <button class="ghost" onclick="A.lod.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="lodRead">Triangles drawn: 48 — high detail</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 8. TEXTURES ============ -->
+    <section id="s-tex">
+      <div class="eyebrow">08 · Smart pictures</div>
+      <h2>Smart pictures (textures)</h2>
+      <p class="lead">A <b>texture</b> is the picture pasted onto a 3D shape, like wallpaper on a wall. Smart textures load faster and use less memory.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>Your mother keeps spices in <b>one masala box</b> with small sections, not in twenty separate jars spread around the kitchen. One box is easy to grab and quick to use. In games, putting many small pictures into <b>one big picture-sheet</b> is the same idea — it is called a <b>texture atlas</b>, and it loads much faster than many separate pictures.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Texture atlas:</b> many small images packed into one big image, so the game loads one file instead of many.<br>
+        <b>Mipmaps:</b> the game keeps a few sizes of each picture (big, medium, small) and uses the small one for faraway objects — faster and no ugly flicker.<br>
+        <b>Compression:</b> squeezing the picture file so it takes less memory (like zipping a file), with almost no loss in how it looks.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>A character has a separate picture for the shirt, the shoes, the cap and the bag — 4 picture files = 4 loads. Pack all four into <b>one atlas</b> picture = 1 load. The character looks exactly the same, but the game grabs everything in one go.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>2D mobile games (like match-3 puzzles) pack all their coins, gems and buttons into atlases. It saves memory on the phone and helps batching too — fewer separate pictures means fewer trips.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Many files vs one atlas"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>On the left, small pictures sit as <b>separate files</b>. With the atlas <b>OFF</b>, the game must fetch them <b>one by one</b> (watch the "loads" count climb).</li>
+            <li>Turn the atlas <b>ON</b>: the small pictures snap together into <b>one sheet</b>, and the game fetches the whole sheet in a <b>single</b> load.</li>
+            <li>Same pictures on screen — far fewer loads. That is the atlas trick.</li>
+          </ul>
+          <div class="try">👉 Try it: toggle the atlas ON and watch the separate tiles combine into one sheet.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cTex"></canvas>
+          <div class="controls">
+            <button class="tg" id="texBtn" onclick="A.tex.toggle(this)">Atlas: OFF</button>
+            <button class="ghost" onclick="A.tex.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="texRead">Atlas OFF — separate loads: 9</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 9. OVERDRAW ============ -->
+    <section id="s-overdraw">
+      <div class="eyebrow">09 · Stop wasting paint</div>
+      <h2>Don't paint the same spot twice</h2>
+      <p class="lead">If the game colours the same screen-spot many times for one picture, that is wasted work. We call this <b>overdraw</b>.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>A painter is told to paint a wall. A foolish painter paints the whole wall, then paints over it again, then again — five coats when one was enough. He wasted paint and time; the wall looks the same. In a game, drawing many see-through layers on top of each other on the same spot wastes effort the same way. This waste is <b>overdraw</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Overdraw</b> = the same pixel (screen dot) getting coloured more than once while making a single picture. It usually happens with stacked see-through things like smoke, fire, glass and UI panels. Less overdraw = less wasted work = faster game.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>A big smoke effect is made of 10 see-through smoke puffs piled on the same area. The middle pixels get painted 10 times for one frame. By using fewer, larger puffs, the same smoke can be drawn with each pixel painted only 2–3 times.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Mobile games are very careful with overdraw because phone screens have many pixels and weak chips. Heavy see-through effects (lots of particles, big transparent menus) are the usual culprits for a phone heating up and slowing down.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Counting how many times a spot is painted"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Several see-through circles overlap. Where they pile up, that spot gets painted many times.</li>
+            <li>The colours act like a heat-map: <b style="color:var(--good)">green</b> = painted once (good), <b style="color:var(--warn)">yellow</b> = a few times, <b style="color:var(--bad)">red</b> = painted many times (wasteful overdraw).</li>
+            <li>Use the slider to add or remove layers and watch the red "hot" zone grow or shrink.</li>
+          </ul>
+          <div class="try">👉 Try it: add layers and watch the centre turn red — that is wasted work.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cOver"></canvas>
+          <div class="controls">
+            <label>Number of layers
+              <input type="range" id="overN" min="1" max="8" value="4" oninput="A.over.extra.n=+this.value;A.over.redraw()">
+            </label>
+            <button class="ghost" onclick="A.over.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="overRead">Hottest spot painted: 4 times</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 10. OBJECT POOLING ============ -->
+    <section id="s-pool">
+      <div class="eyebrow">10 · Reuse, don't throw</div>
+      <h2>Reuse things, don't throw them away</h2>
+      <p class="lead">Making and throwing away objects again and again creates "garbage" that the game must clean up — and cleaning causes a little freeze.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>At a dhaba (roadside café), the chai-wala does <b>not</b> buy a new disposable cup for every customer and throw it away. He keeps a <b>tray of glasses</b>: serve, wash, serve again, wash again. Reusing the same glasses is cheap and clean. In a game, keeping a tray of ready objects (like bullets) and reusing them is called <b>object pooling</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Garbage Collection (GC):</b> when the game throws away many objects, a cleaner runs to free that memory — and while it cleans, the game can <b>stutter</b> for a moment.<br>
+        <b>Object pooling:</b> instead of creating and destroying objects over and over, you keep a "pool" (tray) of them. When you need one you take it from the pool; when done you put it back — no garbage, no stutter.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example (Unity, bullets)</div>
+        <div class="codewrap">
+          <button class="copybtn" onclick="copyCode(this)">Copy</button>
+<pre><code>// BAD: makes a new bullet each shot and destroys it -> garbage!
+void Shoot() {
+    GameObject b = Instantiate(bulletPrefab); // create (new cup)
+    // ... later ...
+    Destroy(b);                               // throw away (garbage)
+}
+
+// GOOD: a pool of reusable bullets (a tray of glasses)
+Queue&lt;GameObject&gt; pool = new Queue&lt;GameObject&gt;();
+
+GameObject GetBullet() {
+    if (pool.Count &gt; 0) {        // is a free bullet waiting on the tray?
+        GameObject b = pool.Dequeue();
+        b.SetActive(true);        // take it and use it
+        return b;
+    }
+    return Instantiate(bulletPrefab); // tray empty? make one (rarely)
+}
+
+void ReturnBullet(GameObject b) {
+    b.SetActive(false);           // wash it
+    pool.Enqueue(b);              // put it back on the tray
+}</code></pre>
+        </div>
+        <table class="explain">
+          <tr><th>#</th><th>Line</th><th>Plain meaning</th></tr>
+          <tr><td>1</td><td><code>Instantiate(...)</code></td><td>Creates a brand-new object (like buying a new cup).</td></tr>
+          <tr><td>2</td><td><code>Destroy(b)</code></td><td>Throws it away — this becomes garbage to clean later.</td></tr>
+          <tr><td>3</td><td><code>pool.Dequeue()</code></td><td>Takes a ready bullet from the tray instead of making one.</td></tr>
+          <tr><td>4</td><td><code>pool.Enqueue(b)</code></td><td>Puts the used bullet back on the tray to reuse.</td></tr>
+        </table>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Shooting games, particle effects, enemies that keep coming — all use pooling. Without it, the constant create-and-destroy makes the game hiccup every few seconds, which players hate.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "New cup every time vs reuse the tray"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Bullets keep firing. With pooling <b>OFF</b>, each used bullet falls into a growing <b>garbage pile</b>, and now and then a "cleaning" flash freezes the scene — that is the GC stutter.</li>
+            <li>Turn pooling <b>ON</b>: used bullets fly <b>back to the tray</b> and get reused. The garbage pile stays empty and there are no freeze flashes.</li>
+            <li>The readout shows how many <b>new objects</b> were created. With pooling, this number barely grows.</li>
+          </ul>
+          <div class="try">👉 Try it: leave it OFF for a few seconds (watch the garbage grow), then turn pooling ON.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cPool"></canvas>
+          <div class="controls">
+            <button class="tg" id="poolBtn" onclick="A.pool.toggle(this)">Pooling: OFF</button>
+            <button onclick="A.pool.play()">▶ Play</button>
+            <button class="ghost" onclick="A.pool.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="poolRead">New objects created: 0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 11. PHYSICS ============ -->
+    <section id="s-physics">
+      <div class="eyebrow">11 · Cheaper physics</div>
+      <h2>Easy physics</h2>
+      <p class="lead">Working out how things bump and fall is heavy work. We make it cheaper using simple shapes and by "sleeping" things that have stopped.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>To check if a parcel fits in a box, you don't trace every bump and curve on the parcel — you just imagine a <b>simple rectangle</b> around it and check that. Close enough, and so much faster. Games do the same: they wrap a complicated character in a <b>simple invisible box</b> for bumping checks. That box is called a <b>collider</b>.</p>
+        <p style="margin-top:8px">And a sleeping cat in the corner needs no watching until it moves. Games "switch off" objects that have stopped moving — this is called <b>sleeping</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Collider:</b> a simple invisible shape (box, circle, capsule) wrapped around an object so the game can quickly tell when two things touch — without checking the detailed model.<br>
+        <b>Sleeping bodies:</b> objects that have stopped moving are put to "sleep" so the game stops calculating them, until something wakes them up.<br>
+        <b>Fixed timestep:</b> physics is updated in steady, equal little steps so it behaves the same on a fast PC and a slow phone.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>A detailed car model has thousands of triangles. For physics, you don't use all of them — you put a simple <b>box collider</b> around the car. The game only checks the box for crashes. It feels right to the player and runs much faster.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>Every physics game (carrom-style, pool, racing, ragdolls) uses simple colliders and sleeping. A pile of boxes that has settled goes to sleep, so the engine isn't wasting time on a stack that isn't moving.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Simple box + sleeping objects"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Balls drop and bounce. Around each one is a <b>simple box collider</b> (the dotted box) — that simple box is all the game checks, not the detailed shape.</li>
+            <li>When a ball stops moving, it turns <b>grey and "ZZZ"</b> appears — it has gone to <b>sleep</b>, so the game no longer calculates it. This saves work.</li>
+            <li>Press <b>"Shake"</b> to wake them up again and watch them turn colourful and start computing.</li>
+          </ul>
+          <div class="try">👉 Try it: let the balls settle (they grey out = sleeping), then press Shake to wake them.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cPhys"></canvas>
+          <div class="controls">
+            <button onclick="A.phys.play()">▶ Play</button>
+            <button class="ghost" onclick="A.phys.pause()">⏸ Pause</button>
+            <button onclick="A.phys.shake()">🤝 Shake</button>
+            <button class="ghost" onclick="A.phys.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="physRead">Awake: 6 · Sleeping: 0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 12. QUALITY VS SPEED ============ -->
+    <section id="s-quality">
+      <div class="eyebrow">12 · The smart balance</div>
+      <h2>Speed without making it ugly</h2>
+      <p class="lead">After a point, adding more "quality" costs a lot but nobody can even see the difference. Stop there.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>You make a cup of chai and add 2 spoons of sugar — sweet and nice. You add a 3rd spoon — still fine. The 8th spoon? Nobody can taste it any sweeter; you just wasted sugar. Game quality is the same: past a point, piling on more detail costs a lot of work but the player <b>cannot even notice</b>. A smart developer stops at the "good enough" point.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Diminishing returns:</b> at first, a little more effort gives a big improvement. Later, the <b>same</b> effort gives only a <b>tiny</b> improvement. The trick is to find the sweet spot where the game looks great <b>and</b> still runs fast — and not waste effort beyond it.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>Shadow quality going from "off" to "medium" makes a <b>huge</b> visual difference for a small cost. Going from "high" to "ultra" makes almost <b>no</b> visible difference but costs a lot. So on a phone, "medium" is the smart choice.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>This is exactly why "Ultra" settings exist mainly for very powerful PCs. On normal devices, developers pick the balanced settings that look almost as good for a fraction of the cost.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "The chai-sugar curve"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>Slide the <b>"Quality setting"</b> up. Watch two bars: <b style="color:var(--accent2)">how good it looks</b> and <b style="color:var(--bad)">how much work it costs</b>.</li>
+            <li>At the start, "looks" shoots up fast — great value. After the <b>sweet spot</b> (marked), "looks" barely moves but "cost" keeps climbing — wasted effort.</li>
+            <li>The smart developer stops at the sweet spot: nearly the best look, much less cost.</li>
+          </ul>
+          <div class="try">👉 Try it: push quality past the green "sweet spot" line and see the cost keep rising for almost no gain.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cQual"></canvas>
+          <div class="controls">
+            <label>Quality setting
+              <input type="range" id="qualV" min="0" max="100" value="35" oninput="A.qual.extra.q=+this.value;A.qual.redraw()">
+            </label>
+            <button class="ghost" onclick="A.qual.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="qualRead">Looks: good · Cost: low · (still before sweet spot)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 13. MOBILE ============ -->
+    <section id="s-mobile">
+      <div class="eyebrow">13 · The phone problem</div>
+      <h2>Phones get hot and slow down</h2>
+      <p class="lead">A phone is small. If a game works it too hard, the phone heats up and <b>slows itself down</b> on purpose to cool off.</p>
+
+      <div class="block b-analogy">
+        <div class="tag">🧸 Simple Story</div>
+        <p>A labourer working in the hot summer sun gets tired and overheated, so he <b>slows down</b> to avoid collapsing. A phone does the same: when a heavy game keeps it too busy, its chip gets hot like a tawa, and the phone deliberately <b>slows the game</b> so it does not damage itself. This slowdown is called <b>thermal throttling</b>.</p>
+      </div>
+
+      <div class="block b-def">
+        <div class="tag">📖 Easy Meaning</div>
+        <p><b>Thermal throttling:</b> when a phone gets too hot, it lowers its own speed to cool down — which makes the game lag and also drains the <b>battery</b> faster. So on mobile, we keep the work light: simpler graphics, fewer effects, good batching and culling. A cool phone is a fast phone.</p>
+      </div>
+
+      <div class="block b-example">
+        <div class="tag">💻 Tiny Example</div>
+        <p>You play a heavy game for 20 minutes. At first it is smooth, then it starts lagging and the back of the phone is hot. That lag is throttling. A well-optimised game stays cooler, so it stays smooth for the whole session and saves battery.</p>
+      </div>
+
+      <div class="block b-real">
+        <div class="tag">🌍 Where it is used</div>
+        <p>This is a daily reality for mobile gamers in Pakistan — especially on budget phones in summer. Good mobile developers test on cheap phones and keep the game light so it does not overheat and drain the battery.</p>
+      </div>
+
+      <div class="block b-anim">
+        <div class="tag">🎬 Animation — "Hot phone slows down"</div>
+        <div class="seebox">
+          <div class="h">🔍 What you are seeing</div>
+          <ul>
+            <li>The phone runs the game. The <b>heat bar</b> rises while the game does heavy work. As it gets hotter, the phone colour goes from <b style="color:var(--accent2)">cool blue</b> to <b style="color:var(--bad)">hot red</b>.</li>
+            <li>When it gets too hot, the phone <b>throttles</b> — the FPS readout drops and the game stutters.</li>
+            <li>Press <b>"Optimise"</b> to make the game light. The phone <b>cools down</b>, the FPS climbs back up, and it stays smooth.</li>
+          </ul>
+          <div class="try">👉 Try it: let it run heavy until it turns red and throttles, then press Optimise to cool it down.</div>
+        </div>
+        <div class="stage">
+          <canvas id="cMob"></canvas>
+          <div class="controls">
+            <button onclick="A.mob.play()">▶ Play</button>
+            <button class="ghost" onclick="A.mob.pause()">⏸ Pause</button>
+            <button class="tg" id="mobBtn" onclick="A.mob.toggle(this)">Optimise: OFF</button>
+            <button class="ghost" onclick="A.mob.reset()">↺ Reset</button>
+          </div>
+          <div class="readout" id="mobRead">Heat: cool · Speed: smooth</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PLAYABLE DEMO ============ -->
+    <section id="s-play">
+      <div class="eyebrow">🎮 · Feel it yourself</div>
+      <h2>Play & feel the difference</h2>
+      <p class="lead">Here is a tiny live game. Turn the tricks ON and OFF and <b>feel</b> how the game becomes smooth or laggy. This is everything above, put together.</p>
+
+      <div class="seebox">
+        <div class="h">🔍 How to use this demo</div>
+        <ul>
+          <li>Many little objects bounce around — this is your "game".</li>
+          <li>Press <b>"Stress test"</b> to throw in lots more objects. With all tricks OFF, the picture-rate (FPS) sags and movement gets jerky.</li>
+          <li>Now switch <b>Pooling ON</b>, <b>Culling ON</b> and set <b>Detail to LOW</b>. The same busy game becomes smooth again. The big "Smooth / Laggy" label tells you how it feels.</li>
+        </ul>
+        <div class="try">👉 Goal: get a busy screen to still say "SMOOTH" by using the tricks — that is optimization you can feel.</div>
+      </div>
+
+      <div class="stage">
+        <canvas id="cGame"></canvas>
+        <div class="controls">
+          <button onclick="A.game.play()">▶ Play</button>
+          <button class="ghost" onclick="A.game.pause()">⏸ Pause</button>
+          <button onclick="A.game.stress()">💥 Stress test (+objects)</button>
+          <button class="tg" id="gPool" onclick="A.game.flag('pool',this)">Pooling: OFF</button>
+          <button class="tg" id="gCull" onclick="A.game.flag('cull',this)">Culling: OFF</button>
+          <button class="tg" id="gLod" onclick="A.game.flag('lod',this)">Detail: HIGH</button>
+          <button class="ghost" onclick="A.game.reset()">↺ Reset</button>
+        </div>
+        <div class="readout" id="gameRead">Objects: 60 · Pictures/sec: 60 · <span class="v good">SMOOTH ✓</span></div>
+      </div>
+    </section>
+
+    <!-- ============ CHECKLIST ============ -->
+    <section id="s-checklist">
+      <div class="eyebrow">✅ · Quick recap</div>
+      <h2>The optimization checklist</h2>
+      <p class="lead">When a game feels slow, go down this list in order:</p>
+      <div class="block b-def">
+        <ol style="margin-left:18px;line-height:2">
+          <li><b>Profile first</b> — find which part is actually slow (the doctor step).</li>
+          <li><b>Batch</b> — join similar objects into fewer "trips".</li>
+          <li><b>Cull</b> — don't draw what the camera can't see.</li>
+          <li><b>LOD</b> — draw far-away things with less detail.</li>
+          <li><b>Smart textures</b> — use atlases, mipmaps and compression.</li>
+          <li><b>Kill overdraw</b> — don't paint the same spot many times.</li>
+          <li><b>Pool objects</b> — reuse instead of create-and-throw.</li>
+          <li><b>Cheap physics</b> — simple colliders, let still objects sleep.</li>
+          <li><b>Balance quality</b> — stop at the "good enough" sweet spot.</li>
+          <li><b>Mind mobile</b> — keep it light so the phone stays cool and the battery lasts.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ GLOSSARY ============ -->
+    <section id="s-glossary">
+      <div class="eyebrow">📚 · Word list</div>
+      <h2>Easy word list</h2>
+      <div class="glossary">
+        <div class="gword"><b>Optimization</b><br>Doing the same job in a smarter, faster way.</div>
+        <div class="gword"><b>Frame</b><br>One single picture shown on the screen.</div>
+        <div class="gword"><b>FPS</b><br>How many pictures are shown each second. More = smoother.</div>
+        <div class="gword"><b>Target platform</b><br>The device the game is made for (phone, console, PC).</div>
+        <div class="gword"><b>Profiler</b><br>A tool that measures which part of the game is slow.</div>
+        <div class="gword"><b>Draw call</b><br>One instruction to the graphics card to draw something.</div>
+        <div class="gword"><b>Batching</b><br>Joining many objects into one draw call (one trip).</div>
+        <div class="gword"><b>Culling</b><br>Not drawing things the camera can't see.</div>
+        <div class="gword"><b>LOD</b><br>Less detail for objects that are far away.</div>
+        <div class="gword"><b>Texture</b><br>A picture pasted onto a 3D shape (like wallpaper).</div>
+        <div class="gword"><b>Texture atlas</b><br>Many small pictures packed into one big picture.</div>
+        <div class="gword"><b>Mipmaps</b><br>Smaller copies of a picture used for far objects.</div>
+        <div class="gword"><b>Overdraw</b><br>Painting the same screen-spot more than once. Wasteful.</div>
+        <div class="gword"><b>Garbage collection</b><br>Cleaning thrown-away objects; can cause a small freeze.</div>
+        <div class="gword"><b>Object pooling</b><br>Reusing objects from a "tray" instead of creating new ones.</div>
+        <div class="gword"><b>Collider</b><br>A simple invisible shape used for bump-checks.</div>
+        <div class="gword"><b>Sleeping body</b><br>A stopped object the game stops calculating.</div>
+        <div class="gword"><b>Thermal throttling</b><br>A hot phone slowing itself down to cool off.</div>
+      </div>
+    </section>
+
+    <!-- ============ TEST YOURSELF ============ -->
+    <section id="s-quiz">
+      <div class="eyebrow">📝 · Check yourself</div>
+      <h2>Test yourself</h2>
+      <div class="quiz">
+        <div class="q">
+          <p><strong>Q1.</strong> In simple words, what does "game optimization" mean?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Making the game do the same job in a smarter, faster way so it runs smooth and uses less battery — without looking worse.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q2.</strong> Why does a game need many pictures per second (high FPS)?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Because, like a flip-book, showing more pictures per second makes movement look smooth. Few pictures per second looks jerky, like a slideshow.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q3.</strong> What is the difference between batching and culling?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans"><b>Batching</b> = draw many objects in fewer trips (one bazaar trip for everything). <b>Culling</b> = don't draw things the camera can't see at all (don't cook for guests who didn't come).</div>
+        </div>
+        <div class="q">
+          <p><strong>Q4.</strong> Why do we draw far-away objects with less detail (LOD)?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Because far objects look tiny and the player can't see their detail anyway. So we save work by using a simpler shape for them.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q5.</strong> What problem does object pooling solve?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">Constantly creating and throwing away objects makes "garbage" that the cleaner must collect, causing little freezes. Pooling reuses objects (like washing and reusing chai glasses), so there's no garbage and no freeze.</div>
+        </div>
+        <div class="q">
+          <p><strong>Q6.</strong> Why must a phone game stay "light"?</p>
+          <button onclick="this.parentElement.classList.toggle('open')">Show answer</button>
+          <div class="ans">A heavy game makes the phone hot. A hot phone slows itself down (thermal throttling) to cool off and also drains the battery. Keeping the game light keeps the phone cool, fast and long-lasting.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUMMARY ============ -->
+    <section id="s-summary">
+      <div class="summary">
+        <h2>⭐ Key takeaways</h2>
+        <ul>
+          <li><b>Optimization = smart work, not less game.</b> Same game, faster way.</li>
+          <li>Games show many <b>pictures per second</b>; more pictures = smoother.</li>
+          <li>The <b>same</b> game must be tuned to fit each device — a phone is not a PC.</li>
+          <li>Always <b>find the slow part first</b> (profile), then fix it.</li>
+          <li>Top tricks: <b>batch</b> (fewer trips), <b>cull</b> (skip the unseen), <b>LOD</b> (less detail far away), <b>pool</b> (reuse), <b>cheap physics</b>, and <b>smart textures</b>.</li>
+          <li>Stop adding quality at the <b>"good enough" sweet spot</b> — extra effort no one can see is wasted.</li>
+          <li>On mobile, keep it light so the phone stays <b>cool and the battery lasts</b>.</li>
+        </ul>
+      </div>
+      <footer>Game Development · Lecture 12 — Game Optimization (Simple Edition) · Prepared by Tahir</footer>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ============================================================
+   SMALL HELPERS
+   ============================================================ */
+function copyCode(btn){
+  const code = btn.parentElement.querySelector('code').innerText;
+  navigator.clipboard.writeText(code).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1200);});
+}
+function setRead(id,html){const e=document.getElementById(id);if(e)e.innerHTML=html;}
+function lerp(a,b,t){return a+(b-a)*t;}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* sidebar active link */
+(function(){
+  const links=[...document.querySelectorAll('#nav a')];
+  const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+    links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id));
+  }});},{rootMargin:'-25% 0px -65% 0px'});
+  document.querySelectorAll('section,#objectives').forEach(s=>obs.observe(s));
+})();
+
+/* ============================================================
+   GENERIC ANIMATION HARNESS (crisp, play/pause/reset, resize)
+   ============================================================ */
+function Anim(id,h,frame,opts){
+  opts=opts||{};
+  const cv=document.getElementById(id);
+  if(!cv) return null;
+  cv.style.width='100%'; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d');
+  let W=0,H=h,raf=null,t=0,playing=false,speed=opts.speed||1;
+  const extra=opts.extra||{};
+  function fit(){
+    const dpr=window.devicePixelRatio||1;
+    W=cv.clientWidth||cv.parentElement.clientWidth||700;
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function loop(){ t+=speed; frame(ctx,W,H,t,api); if(playing) raf=requestAnimationFrame(loop); }
+  const api={
+    extra,
+    get t(){return t}, get W(){return W}, get H(){return H},
+    play(){ if(playing)return; playing=true; loop(); },
+    pause(){ playing=false; if(raf)cancelAnimationFrame(raf); raf=null; },
+    reset(){ this.pause(); t=0; if(opts.onReset)opts.onReset(api); fit(); frame(ctx,W,H,t,api); },
+    redraw(){ frame(ctx,W,H,t,api); }
+  };
+  window.addEventListener('resize',()=>{fit();frame(ctx,W,H,t,api);});
+  fit(); if(opts.onReset)opts.onReset(api); frame(ctx,W,H,t,api);
+  return api;
+}
+
+const A={};
+
+/* small reusable: rounded rect */
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function smiley(ctx,cx,cy,r,happy){
+  ctx.fillStyle=happy?'#10b981':'#ef4444';ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(cx-r*0.35,cy-r*0.2,r*0.13,0,7);ctx.arc(cx+r*0.35,cy-r*0.2,r*0.13,0,7);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=r*0.12;ctx.beginPath();
+  if(happy)ctx.arc(cx,cy+r*0.05,r*0.45,0.15*Math.PI,0.85*Math.PI);
+  else ctx.arc(cx,cy+r*0.55,r*0.45,1.15*Math.PI,1.85*Math.PI);
+  ctx.stroke();
+}
+
+/* ============================================================
+   1. WORK — smart work vs too much work
+   ============================================================ */
+A.work=Anim('cWork',220,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const load=api.extra.load||3;
+  const heavy=load>5;
+  // work bar
+  const bx=40,by=26,bw=W-80,bh=20;
+  ctx.fillStyle='#e8edf6';rrect(ctx,bx,by,bw,bh,10);ctx.fill();
+  const fillW=bw*(load/10);
+  ctx.fillStyle=heavy?'#ef4444':'#10b981';rrect(ctx,bx,by,fillW,bh,10);ctx.fill();
+  ctx.fillStyle='#475067';ctx.font='13px Inter';ctx.textAlign='left';
+  ctx.fillText('How much work the game is doing',bx,by-8);
+  // ground
+  const gy=H-44;ctx.strokeStyle='#cdd6e6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,gy);ctx.lineTo(W-20,gy);ctx.stroke();
+  // runner: stutters when heavy
+  const step=heavy?(load-4)*10:1;
+  let raw=(t*2.2)%(W-120)+60;
+  let rx=Math.round(raw/step)*step;
+  const jit=heavy?Math.sin(t*0.6)*(load-5)*3:0;
+  const ry=gy-16+jit;
+  ctx.fillStyle=heavy?'#ef4444':'#10b981';
+  ctx.beginPath();ctx.arc(rx,ry,15,0,7);ctx.fill();
+  // legs
+  ctx.strokeStyle=heavy?'#b91c1c':'#047857';ctx.lineWidth=4;
+  const sw=Math.sin(t*0.5)*7;
+  ctx.beginPath();ctx.moveTo(rx,ry+12);ctx.lineTo(rx-6,gy);ctx.moveTo(rx,ry+12);ctx.lineTo(rx+6+sw,gy);ctx.stroke();
+  // face indicator
+  smiley(ctx,W-46,gy-2,18,!heavy);
+  setRead('workRead', heavy
+    ? 'Status: <span class="v bad">LAGGY 🙁 — too much work!</span>'
+    : 'Status: <span class="v good">SMOOTH 🙂</span>');
+},{extra:{load:3},onReset:a=>{a.extra.load=+(document.getElementById('workLoad').value||3);}});
+
+/* ============================================================
+   2. FPS — low vs high pictures per second
+   ============================================================ */
+A.fps=Anim('cFps',240,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const fps=api.extra.fps||10;
+  const pad=50, span=W-2*pad;
+  function pos(tt){return pad+((tt*1.6)%span);}
+  // labels
+  ctx.fillStyle='#475067';ctx.font='13px Inter';ctx.textAlign='left';
+  ctx.fillText('Top: always smooth (60 pictures/sec) — reference',pad,40);
+  ctx.fillText('Bottom: your chosen rate ('+fps+' pictures/sec)',pad,150);
+  // top smooth
+  const topY=80, topX=pos(t);
+  ctx.strokeStyle='#e2e8f4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,topY);ctx.lineTo(W-pad,topY);ctx.stroke();
+  ctx.fillStyle='#10b981';ctx.beginPath();ctx.arc(topX,topY,16,0,7);ctx.fill();
+  // bottom stepped
+  const period=Math.max(1,Math.round(60/fps));
+  const idx=Math.floor(t/period);
+  const botX=pos(idx*period), botY=190;
+  ctx.strokeStyle='#e2e8f4';ctx.beginPath();ctx.moveTo(pad,botY);ctx.lineTo(W-pad,botY);ctx.stroke();
+  // ghost marks where each "jump" lands
+  ctx.fillStyle='#cbd5e1';
+  for(let k=0;k<span/( (period*1.6) );k++){const gx=pad+((k*period*1.6)%span);ctx.beginPath();ctx.arc(gx,botY,3,0,7);ctx.fill();}
+  const jerky=fps<12;
+  ctx.fillStyle=jerky?'#ef4444':(fps<30?'#f59e0b':'#0891b2');
+  ctx.beginPath();ctx.arc(botX,botY,16,0,7);ctx.fill();
+  const look=fps<12?'jerky 🙁':(fps<30?'okay':'smooth 🙂');
+  const cls=fps<12?'bad':(fps<30?'warn':'good');
+  setRead('fpsRead','Pictures per second: <span class="v">'+fps+'</span> — looks: <span class="v '+cls+'">'+look+'</span>');
+},{extra:{fps:10},onReset:a=>{a.extra.fps=+(document.getElementById('fpsRate').value||10);}});
+
+/* ============================================================
+   3. PLATFORM — one game, three devices
+   ============================================================ */
+A.plat=Anim('cPlat',240,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const dev=api.extra.dev;
+  const names=['Phone','Console','PC'], counts=[12,40,90], power=[0.3,0.65,1];
+  const n=counts[dev];
+  // device frame
+  const fx=30,fy=20,fw=W-200,fh=H-40;
+  ctx.fillStyle='#f8fafc';ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;rrect(ctx,fx,fy,fw,fh,14);ctx.fill();ctx.stroke();
+  // dots
+  const dots=api.extra.dots;
+  for(let i=0;i<n;i++){const d=dots[i];d.x+=d.vx;d.y+=d.vy;
+    if(d.x<fx+8||d.x>fx+fw-8)d.vx*=-1; if(d.y<fy+8||d.y>fy+fh-8)d.vy*=-1;
+    d.x=clamp(d.x,fx+8,fx+fw-8);d.y=clamp(d.y,fy+8,fy+fh-8);
+    ctx.fillStyle=d.c;ctx.beginPath();ctx.arc(d.x,d.y,5,0,7);ctx.fill();}
+  // power panel
+  const px=W-150;
+  ctx.fillStyle='#16203a';ctx.font='600 15px Poppins';ctx.textAlign='left';
+  ctx.fillText(['📱','🎮','🖥️'][dev]+' '+names[dev],px,46);
+  ctx.fillStyle='#475067';ctx.font='12px Inter';ctx.fillText('Device power',px,74);
+  ctx.fillStyle='#e8edf6';rrect(ctx,px,82,120,16,8);ctx.fill();
+  ctx.fillStyle='#7c3aed';rrect(ctx,px,82,120*power[dev],16,8);ctx.fill();
+  ctx.fillStyle='#475067';ctx.fillText('Objects drawn',px,120);
+  ctx.fillStyle='#0891b2';ctx.font='700 22px Poppins';ctx.fillText(n,px,148);
+  ctx.fillStyle='#10b981';ctx.font='13px Inter';ctx.fillText('all smooth ✓',px,172);
+  setRead('platRead','Device: <span class="v">'+names[dev]+'</span> — drawing '+(dev===0?'few':dev===1?'medium':'many')+' objects');
+},{extra:{dev:2},onReset:a=>{
+  a.extra.dots=[];for(let i=0;i<90;i++){a.extra.dots.push({x:60+Math.random()*200,y:50+Math.random()*120,vx:(Math.random()-.5)*2.4,vy:(Math.random()-.5)*2.4,c:['#7c3aed','#0891b2','#f59e0b','#10b981','#e11d8f'][i%5]});}
+}});
+A.plat.setDev=function(i,btn){btn.parentElement.querySelectorAll('.tg').forEach(b=>b.classList.remove('on'));btn.classList.add('on');this.extra.dev=i;this.redraw();};
+
+/* ============================================================
+   4. PROFILER — find the tallest bar
+   ============================================================ */
+A.prof=Anim('cProf',240,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const v=api.extra.vals, labels=['Graphics','Physics','AI','Sound'];
+  const maxV=Math.max.apply(null,v), maxI=v.indexOf(maxV);
+  const n=v.length, gap=30, bw=(W-gap*(n+1))/n, base=H-40, top=30;
+  for(let i=0;i<n;i++){
+    const x=gap+i*(bw+gap), bh=(v[i]/100)*(base-top), y=base-bh;
+    const blink=(i===maxI)?(0.55+0.45*Math.abs(Math.sin(t*0.12))):1;
+    ctx.fillStyle=(i===maxI)?'rgba(239,68,68,'+blink+')':'#7c3aed';
+    rrect(ctx,x,y,bw,bh,8);ctx.fill();
+    ctx.fillStyle='#16203a';ctx.font='600 13px Inter';ctx.textAlign='center';
+    ctx.fillText(labels[i],x+bw/2,base+18);
+    ctx.fillStyle='#475067';ctx.font='12px JetBrains Mono';
+    ctx.fillText(Math.round(v[i]),x+bw/2,y-7);
+    if(i===maxI){ctx.fillStyle='#ef4444';ctx.font='700 12px Poppins';ctx.fillText('◀ biggest',x+bw/2,top-12);}
+  }
+  setRead('profRead','Biggest problem: <span class="v bad">'+labels[maxI]+'</span> — fix this one first');
+},{extra:{vals:[55,82,40,25]},onReset:a=>{a.extra.vals=[55,82,40,25];}});
+A.prof.fix=function(){const v=this.extra.vals;const mi=v.indexOf(Math.max.apply(null,v));v[mi]=Math.max(12,v[mi]*0.5);this.redraw();};
+A.prof.play();
+
+/* ============================================================
+   5. BATCHING — one trip vs many trips
+   ============================================================ */
+A.batch=Anim('cBatch',260,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const e=api.extra;
+  const leftX=70, rightX=W-70, midY=H/2;
+  // boxes
+  ctx.fillStyle='#eef6ff';ctx.strokeStyle='#bcd3f0';ctx.lineWidth=2;rrect(ctx,20,40,110,H-80,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff3e8';ctx.strokeStyle='#f3cfa0';rrect(ctx,W-130,40,110,H-80,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#16203a';ctx.font='600 14px Poppins';ctx.textAlign='center';
+  ctx.fillText('Game',75,30);ctx.fillText('Graphics card',W-75,30);
+  // remaining dots in game box
+  for(let i=0;i<e.remaining;i++){const cx=40+(i%4)*22, cy=60+Math.floor(i/4)*26;ctx.fillStyle='#7c3aed';ctx.beginPath();ctx.arc(cx,cy,7,0,7);ctx.fill();}
+  // delivered dots
+  for(let i=0;i<e.delivered;i++){const cx=W-115+(i%4)*22, cy=60+Math.floor(i/4)*26;ctx.fillStyle='#0891b2';ctx.beginPath();ctx.arc(cx,cy,7,0,7);ctx.fill();}
+  // worker movement
+  if(api.extra.running){
+    e.wx += e.dir*4.0;
+    if(e.dir>0 && e.wx>=rightX){ e.delivered+=e.cargo; e.trips++; e.cargo=0; e.dir=-1; }
+    if(e.dir<0 && e.wx<=leftX){
+      if(e.remaining>0){ e.cargo=e.batch?e.remaining:1; e.remaining-=e.cargo; e.dir=1; }
+      else { e.running=false; }
+    }
+  }
+  // worker
+  ctx.fillStyle='#16203a';ctx.beginPath();ctx.arc(e.wx,midY,12,0,7);ctx.fill();
+  ctx.fillStyle='#475067';ctx.fillRect(e.wx-8,midY+10,16,18);
+  // cargo on worker
+  for(let i=0;i<e.cargo;i++){ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(e.wx, midY-22-i*14, 6,0,7);ctx.fill();}
+  setRead('batchRead','Trips made: <span class="v '+(e.batch?'good':'bad')+'">'+e.trips+'</span>'+(e.remaining===0&&e.cargo===0?' · done ✓':''));
+},{extra:{},onReset:a=>{Object.assign(a.extra,{batch:false,remaining:12,delivered:0,trips:0,cargo:0,wx:70,dir:-1,running:false});
+  const b=document.getElementById('batchBtn');if(b){b.textContent='Batching: OFF';b.classList.remove('on');}
+}});
+A.batch.toggle=function(btn){this.extra.batch=!this.extra.batch;btn.textContent='Batching: '+(this.extra.batch?'ON':'OFF');btn.classList.toggle('on',this.extra.batch);this.reset();};
+A.batch.play=function(){this.extra.running=true; (function p(self){self.redraw(); if(self.extra.running||self.extra.cargo>0){requestAnimationFrame(()=>p(self));}})(this);};
+
+/* ============================================================
+   6. CULLING — only draw what the camera sees
+   ============================================================ */
+A.cull=Anim('cCull',280,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2, cy=H/2, ang=(api.extra.ang||60)*Math.PI/180, half=28*Math.PI/180, R=Math.min(W,H)*0.46;
+  // view cone
+  ctx.fillStyle='rgba(124,58,237,0.12)';ctx.strokeStyle='rgba(124,58,237,0.6)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,cy);
+  ctx.arc(cx,cy,R,ang-half,ang+half);ctx.closePath();ctx.fill();ctx.stroke();
+  // objects
+  let drawn=0,skip=0;
+  api.extra.objs.forEach(o=>{
+    const ox=cx+Math.cos(o.a)*o.r, oy=cy+Math.sin(o.a)*o.r;
+    let da=Math.atan2(Math.sin(o.a-ang),Math.cos(o.a-ang));
+    const inside=Math.abs(da)<=half && o.r<=R;
+    if(inside){drawn++;ctx.fillStyle=o.c;}else{skip++;ctx.fillStyle='#d7dde8';}
+    ctx.beginPath();ctx.arc(ox,oy,11,0,7);ctx.fill();
+  });
+  // camera
+  ctx.fillStyle='#16203a';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='13px Inter';ctx.textAlign='center';ctx.fillText('cam',cx,cy+4);
+  setRead('cullRead','Drawn: <span class="v good">'+drawn+'</span> · Skipped: <span class="v">'+skip+'</span> (skipped = saved work)');
+},{extra:{ang:60},onReset:a=>{a.extra.ang=+(document.getElementById('cullAng').value||60);
+  a.extra.objs=[];const cols=['#7c3aed','#0891b2','#f59e0b','#10b981','#e11d8f'];
+  for(let i=0;i<14;i++){a.extra.objs.push({a:Math.random()*Math.PI*2,r:70+Math.random()*70,c:cols[i%5]});}
+}});
+
+/* ============================================================
+   7. LOD — detail drops with distance
+   ============================================================ */
+A.lod=Anim('cLod',260,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const dist=api.extra.dist||0;
+  const seg = dist<33?48 : dist<66?16 : 6;
+  const level = dist<33?'LOD0 · high detail (close)' : dist<66?'LOD1 · medium detail' : 'LOD2 · low detail (far)';
+  const cx=lerp(W*0.28,W*0.72,dist/100), cy=H/2, rad=lerp(80,22,dist/100);
+  // shape
+  ctx.beginPath();
+  for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2;const x=cx+Math.cos(a)*rad, y=cy+Math.sin(a)*rad;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.closePath();ctx.fillStyle='#c7b8f0';ctx.fill();ctx.strokeStyle='#7c3aed';ctx.lineWidth=2;ctx.stroke();
+  // triangle fan lines
+  ctx.strokeStyle='rgba(124,58,237,0.35)';ctx.lineWidth=1;
+  for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad);ctx.stroke();}
+  // camera marker on far left
+  ctx.fillStyle='#16203a';ctx.font='13px Inter';ctx.textAlign='left';ctx.fillText('📷 camera',16,H/2);
+  ctx.fillStyle='#475067';ctx.textAlign='center';ctx.fillText(level,cx,cy+rad+24);
+  setRead('lodRead','Triangles drawn: <span class="v">'+seg+'</span> — '+(dist<33?'<span class="v good">high detail</span>':dist<66?'<span class="v warn">medium</span>':'<span class="v">low detail</span>'));
+},{extra:{dist:0},onReset:a=>{a.extra.dist=+(document.getElementById('lodDist').value||0);}});
+
+/* ============================================================
+   8. TEXTURE ATLAS — separate files vs one sheet
+   ============================================================ */
+A.tex=Anim('cTex',260,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const e=api.extra, tiles=e.tiles, size=46;
+  const gx=W/2-1.5*(size+8), gy=H/2-1.5*(size+8);
+  tiles.forEach((tl,i)=>{
+    const tgt = e.atlas ? {x:gx+(i%3)*(size+8), y:gy+Math.floor(i/3)*(size+8)} : tl.home;
+    tl.x=lerp(tl.x,tgt.x,0.15); tl.y=lerp(tl.y,tgt.y,0.15);
+    ctx.fillStyle=tl.c;rrect(ctx,tl.x,tl.y,size,size,8);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  });
+  if(e.atlas){ // outline the sheet
+    ctx.strokeStyle='#10b981';ctx.lineWidth=3;ctx.setLineDash([8,5]);
+    rrect(ctx,gx-8,gy-8,3*(size+8)+8,3*(size+8)+8,12);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#047857';ctx.font='600 13px Poppins';ctx.textAlign='center';ctx.fillText('1 atlas sheet → 1 load',W/2,gy-18);
+  }
+  setRead('texRead', e.atlas
+    ? 'Atlas <span class="v good">ON</span> — loads: <span class="v good">1</span>'
+    : 'Atlas <span class="v bad">OFF</span> — separate loads: <span class="v bad">9</span>');
+},{extra:{},onReset:a=>{
+  a.extra.atlas=false;a.extra.tiles=[];
+  const cols=['#ef4444','#f59e0b','#10b981','#0891b2','#7c3aed','#e11d8f','#3b82f6','#84cc16','#f97316'];
+  for(let i=0;i<9;i++){const hx=40+Math.random()*(420),hy=30+Math.random()*180;a.extra.tiles.push({x:hx,y:hy,home:{x:hx,y:hy},c:cols[i]});}
+  const b=document.getElementById('texBtn');if(b){b.textContent='Atlas: OFF';b.classList.remove('on');}
+}});
+A.tex.toggle=function(btn){this.extra.atlas=!this.extra.atlas;btn.textContent='Atlas: '+(this.extra.atlas?'ON':'OFF');btn.classList.toggle('on',this.extra.atlas);};
+A.tex.play();
+
+/* ============================================================
+   9. OVERDRAW — counting paints on the same spot
+   ============================================================ */
+A.over=Anim('cOver',260,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const n=api.extra.n||4, cx=W/2, cy=H/2, R=70;
+  ctx.fillStyle='#475067';ctx.font='13px Inter';ctx.textAlign='center';
+  ctx.fillText('Each see-through layer painted on top of the others',cx,26);
+  for(let i=0;i<n;i++){
+    const ox=cx+Math.cos(i/n*6.28)*18, oy=cy+Math.sin(i/n*6.28)*18;
+    ctx.fillStyle='rgba(239,68,68,0.18)';
+    ctx.beginPath();ctx.arc(ox,oy,R,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(239,68,68,0.5)';ctx.lineWidth=1;ctx.stroke();
+  }
+  // hottest marker
+  const col=n<=2?'#10b981':n<=4?'#f59e0b':'#ef4444';
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(cx,cy,15,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 14px Poppins';ctx.fillText('×'+n,cx,cy+5);
+  // legend
+  ctx.textAlign='left';ctx.font='12px Inter';
+  ctx.fillStyle='#10b981';ctx.fillText('● 1× good',20,H-40);
+  ctx.fillStyle='#f59e0b';ctx.fillText('● few×',20,H-22);
+  ctx.fillStyle='#ef4444';ctx.fillText('● many× wasteful',110,H-22);
+  setRead('overRead','Hottest spot painted: <span class="v '+(n<=2?'good':n<=4?'warn':'bad')+'">'+n+' times</span>');
+},{extra:{n:4},onReset:a=>{a.extra.n=+(document.getElementById('overN').value||4);}});
+
+/* ============================================================
+   10. OBJECT POOLING — reuse vs garbage
+   ============================================================ */
+A.pool=Anim('cPool',280,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const e=api.extra;
+  // gun
+  ctx.fillStyle='#16203a';rrect(ctx,20,H/2-14,40,28,6);ctx.fill();
+  ctx.fillStyle='#475067';ctx.font='12px Inter';ctx.textAlign='center';ctx.fillText('gun',40,H/2+34);
+  // tray (pool)
+  if(e.pool){ctx.strokeStyle='#10b981';ctx.lineWidth=2;ctx.setLineDash([6,4]);rrect(ctx,18,30,90,40,10);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#047857';ctx.fillText('tray: '+e.free.length,63,54);}
+  if(api.extra.running){
+    e.spawn--; if(e.spawn<=0){e.spawn=18;
+      let b;
+      if(e.pool && e.free.length>0){b=e.free.pop();} else {b={};e.created++;}
+      b.x=64;b.y=H/2;b.alive=true;e.bul.push(b);
+    }
+    for(const b of e.bul){ if(!b.alive)continue; b.x+=6.5;
+      if(b.x>W-60){ b.alive=false; if(e.pool){e.free.push(b);} else {e.garbage++;} }
+    }
+    e.bul=e.bul.filter(b=>b.alive|| (e.pool&&false));
+    // GC trigger
+    if(!e.pool && e.garbage>=8){ e.gcFlash=20; e.garbage=0; }
+    if(e.gcFlash>0)e.gcFlash--;
+  }
+  // bullets
+  for(const b of e.bul){ if(!b.alive)continue; ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(b.x,b.y,8,0,7);ctx.fill(); }
+  // garbage pile (no-pool)
+  if(!e.pool){ ctx.fillStyle='#475067';ctx.textAlign='center';ctx.fillText('🗑 garbage',W-60,H-18);
+    for(let i=0;i<e.garbage;i++){ctx.fillStyle='#9aa3b5';ctx.fillRect(W-95+(i%6)*14, H-44-Math.floor(i/6)*12, 10,10);} }
+  // gc flash
+  if(e.gcFlash>0){ctx.fillStyle='rgba(239,68,68,'+(e.gcFlash/30)+')';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#b91c1c';ctx.font='700 18px Poppins';ctx.textAlign='center';ctx.fillText('🧹 cleaning garbage… (stutter!)',W/2,H/2);}
+  setRead('poolRead','New objects created: <span class="v '+(e.pool?'good':'bad')+'">'+e.created+'</span>'+(e.pool?' (reused from tray)':' (and thrown away)'));
+},{extra:{},onReset:a=>{Object.assign(a.extra,{pool:false,bul:[],free:[],created:0,garbage:0,spawn:10,gcFlash:0,running:false});
+  const b=document.getElementById('poolBtn');if(b){b.textContent='Pooling: OFF';b.classList.remove('on');}
+}});
+A.pool.toggle=function(btn){this.extra.pool=!this.extra.pool;btn.textContent='Pooling: '+(this.extra.pool?'ON':'OFF');btn.classList.toggle('on',this.extra.pool);};
+A.pool.play=function(){this.extra.running=true;(function p(self){self.redraw();if(self.extra.running)requestAnimationFrame(()=>p(self));})(this);};
+A.pool.pause=function(){this.extra.running=false;};
+
+/* ============================================================
+   11. PHYSICS — colliders + sleeping
+   ============================================================ */
+A.phys=Anim('cPhys',280,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const e=api.extra, floor=H-26, R=18;
+  let awake=0,asleep=0;
+  if(api.extra.running){
+    for(const b of e.balls){
+      if(!b.sleep){
+        b.vy+=0.45; b.y+=b.vy;
+        if(b.y>floor-R){b.y=floor-R; b.vy*=-0.55; if(Math.abs(b.vy)<1.6)b.vy=0;}
+        if(Math.abs(b.vy)<0.5 && b.y>=floor-R-0.5){b.rest++; if(b.rest>45)b.sleep=true;} else b.rest=0;
+      }
+    }
+  }
+  // floor
+  ctx.strokeStyle='#cdd6e6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,floor);ctx.lineTo(W-20,floor);ctx.stroke();
+  for(const b of e.balls){
+    b.sleep?asleep++:awake++;
+    // collider box
+    ctx.strokeStyle=b.sleep?'#aab2c2':'#0891b2';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.strokeRect(b.x-R,b.y-R,2*R,2*R);ctx.setLineDash([]);
+    // ball
+    ctx.fillStyle=b.sleep?'#c4cad6':b.c;ctx.beginPath();ctx.arc(b.x,b.y,R,0,7);ctx.fill();
+    if(b.sleep){ctx.fillStyle='#6b7280';ctx.font='700 13px Poppins';ctx.textAlign='center';ctx.fillText('Zzz',b.x,b.y-R-6);}
+  }
+  setRead('physRead','Awake (computing): <span class="v warn">'+awake+'</span> · Sleeping (free): <span class="v good">'+asleep+'</span>');
+},{extra:{},onReset:a=>{a.extra.balls=[];const cols=['#7c3aed','#0891b2','#f59e0b','#10b981','#e11d8f','#ef4444'];
+  for(let i=0;i<6;i++){a.extra.balls.push({x:60+i*((a.W-120)/5),y:30+Math.random()*40,vy:0,rest:0,sleep:false,c:cols[i]});}
+}});
+A.phys.shake=function(){for(const b of this.extra.balls){b.sleep=false;b.rest=0;b.vy=-(7+Math.random()*4);}if(!this.extra.running)this.play();};
+A.phys.play=function(){this.extra.running=true;(function p(self){self.redraw();if(self.extra.running)requestAnimationFrame(()=>p(self));})(this);};
+A.phys.pause=function(){this.extra.running=false;};
+
+/* ============================================================
+   12. QUALITY vs COST — diminishing returns
+   ============================================================ */
+A.qual=Anim('cQual',260,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const q=api.extra.q||0;
+  const padL=46,padR=W-46,padT=24,padB=H-34, sweet=50;
+  function X(p){return lerp(padL,padR,p/100);}
+  function looksY(p){const v=100*(1-Math.exp(-p/22));return lerp(padB,padT,v/100);}
+  function costY(p){const v=Math.min(100,p);return lerp(padB,padT,v/100);}
+  // axes
+  ctx.strokeStyle='#cdd6e6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,padB);ctx.lineTo(padR,padB);ctx.stroke();
+  ctx.fillStyle='#475067';ctx.font='12px Inter';ctx.textAlign='left';ctx.fillText('higher →',padL+4,padT+10);ctx.textAlign='right';ctx.fillText('more quality setting →',padR,padB+22);
+  // sweet line
+  ctx.strokeStyle='#10b981';ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(X(sweet),padT);ctx.lineTo(X(sweet),padB);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#047857';ctx.textAlign='center';ctx.fillText('sweet spot',X(sweet),padT-6);
+  // curves
+  ctx.lineWidth=3;
+  ctx.strokeStyle='#0891b2';ctx.beginPath();for(let p=0;p<=100;p++){const x=X(p),y=looksY(p);p?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  ctx.strokeStyle='#ef4444';ctx.beginPath();for(let p=0;p<=100;p++){const x=X(p),y=costY(p);p?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  // current dots
+  ctx.fillStyle='#0891b2';ctx.beginPath();ctx.arc(X(q),looksY(q),6,0,7);ctx.fill();
+  ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(X(q),costY(q),6,0,7);ctx.fill();
+  // legend
+  ctx.textAlign='left';ctx.fillStyle='#0891b2';ctx.fillText('● how good it looks',padL+10,padT+28);
+  ctx.fillStyle='#ef4444';ctx.fillText('● how much it costs',padL+10,padT+46);
+  const past=q>sweet;
+  setRead('qualRead', past
+    ? 'Past sweet spot: looks <span class="v warn">barely better</span>, cost <span class="v bad">keeps rising</span> — wasteful!'
+    : 'Before sweet spot: each step gives <span class="v good">big looks gain</span> for low cost — good value');
+},{extra:{q:35},onReset:a=>{a.extra.q=+(document.getElementById('qualV').value||35);}});
+
+/* ============================================================
+   13. MOBILE — hot phone throttles
+   ============================================================ */
+A.mob=Anim('cMob',280,(ctx,W,H,t,api)=>{
+  ctx.clearRect(0,0,W,H);
+  const e=api.extra;
+  if(api.extra.running){
+    if(e.opt){ e.heat=lerp(e.heat,18,0.04); } else { e.heat=Math.min(100,e.heat+0.5); }
+    e.fps = e.heat>70 ? clamp(60-(e.heat-70)*1.6,12,60) : 60;
+  }
+  // phone body, colour by heat
+  const hot=e.heat/100;
+  const r=Math.round(lerp(8,239,hot)), g=Math.round(lerp(145,68,hot)), b=Math.round(lerp(178,68,hot));
+  const pw=150,ph=H-50,px=40,py=25;
+  ctx.fillStyle='rgba('+r+','+g+','+b+',0.18)';ctx.strokeStyle='rgba('+r+','+g+','+b+',1)';ctx.lineWidth=4;
+  rrect(ctx,px,py,pw,ph,18);ctx.fill();ctx.stroke();
+  // screen with moving dots (slower when throttled)
+  ctx.save();rrect(ctx,px+12,py+18,pw-24,ph-50,8);ctx.clip();
+  ctx.fillStyle='#0f172a';ctx.globalAlpha=0.05;ctx.fillRect(px+12,py+18,pw-24,ph-50);ctx.globalAlpha=1;
+  const sp=e.fps/60;
+  e.dots.forEach(d=>{d.x+=d.vx*sp;d.y+=d.vy*sp;
+    if(d.x<px+18||d.x>px+pw-18)d.vx*=-1; if(d.y<py+24||d.y>py+ph-38)d.vy*=-1;
+    ctx.fillStyle=d.c;ctx.beginPath();ctx.arc(d.x,d.y,5,0,7);ctx.fill();});
+  ctx.restore();
+  // heat bar
+  const bx=px+pw+40,bw=120;
+  ctx.fillStyle='#16203a';ctx.font='600 14px Poppins';ctx.textAlign='left';ctx.fillText('Phone heat',bx,60);
+  ctx.fillStyle='#e8edf6';rrect(ctx,bx,72,bw,18,9);ctx.fill();
+  ctx.fillStyle='rgb('+r+','+g+','+b+')';rrect(ctx,bx,72,bw*hot,18,9);ctx.fill();
+  ctx.fillStyle='#475067';ctx.fillText('Speed (pictures/sec)',bx,120);
+  ctx.fillStyle=e.fps<40?'#ef4444':'#10b981';ctx.font='700 24px Poppins';ctx.fillText(Math.round(e.fps),bx,150);
+  if(e.heat>70){ctx.fillStyle='#ef4444';ctx.font='700 13px Poppins';ctx.fillText('⚠ too hot → throttling!',bx,178);}
+  const heatLbl=e.heat<40?'cool':e.heat<70?'warm':'hot';
+  const spdLbl=e.fps<40?'laggy':'smooth';
+  setRead('mobRead','Heat: <span class="v '+(e.heat<40?'good':e.heat<70?'warn':'bad')+'">'+heatLbl+'</span> · Speed: <span class="v '+(e.fps<40?'bad':'good')+'">'+spdLbl+'</span>');
+},{extra:{},onReset:a=>{a.extra.heat=20;a.extra.fps=60;a.extra.opt=false;a.extra.dots=[];
+  const cols=['#7c3aed','#0891b2','#f59e0b','#10b981'];
+  for(let i=0;i<8;i++)a.extra.dots.push({x:70+Math.random()*100,y:60+Math.random()*150,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,c:cols[i%4]});
+  const b=document.getElementById('mobBtn');if(b){b.textContent='Optimise: OFF';b.classList.remove('on');}
+}});
+A.mob.toggle=function(btn){this.extra.opt=!this.extra.opt;btn.textContent='Optimise: '+(this.extra.opt?'ON':'OFF');btn.classList.toggle('on',this.extra.opt);};
+A.mob.play=function(){this.extra.running=true;(function p(self){self.redraw();if(self.extra.running)requestAnimationFrame(()=>p(self));})(this);};
+A.mob.pause=function(){this.extra.running=false;};
+
+/* ============================================================
+   PLAYABLE DEMO — feel optimization
+   ============================================================ */
+A.game=Anim('cGame',300,(ctx,W,H,t,api)=>{
+  const e=api.extra;
+  ctx.clearRect(0,0,W,H);
+  // view rect for culling
+  const vx=W*0.18, vy=H*0.16, vw=W*0.64, vh=H*0.68;
+  let drawn=0;
+  if(api.extra.running){
+    e.gcTimer--;
+    if(e.gcTimer<=0){ e.gcTimer = e.pool?100000:180; if(!e.pool)e.gcFlash=16; }
+    if(e.gcFlash>0)e.gcFlash--;
+  }
+  // compute fps from load
+  // first move + count drawn
+  const sp = e.smooth/60;
+  for(const o of e.objs){
+    if(api.extra.running){o.x+=o.vx*sp;o.y+=o.vy*sp; if(o.x<10||o.x>W-10)o.vx*=-1; if(o.y<10||o.y>H-10)o.vy*=-1;}
+    const visible = !e.cull || (o.x>vx&&o.x<vx+vw&&o.y>vy&&o.y<vy+vh);
+    if(visible)drawn++;
+  }
+  const load = drawn*(e.lod?1:2);
+  let targetFps = clamp(60 - Math.max(0,(load-45))*0.55, 8, 60);
+  if(!e.pool && e.gcFlash>0) targetFps = Math.min(targetFps,18);
+  e.smooth = lerp(e.smooth, targetFps, 0.1);
+  // draw view rect
+  if(e.cull){ctx.strokeStyle='rgba(124,58,237,0.5)';ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.strokeRect(vx,vy,vw,vh);ctx.setLineDash([]);
+    ctx.fillStyle='rgba(124,58,237,0.6)';ctx.font='12px Inter';ctx.textAlign='left';ctx.fillText('camera view (only this is drawn)',vx+6,vy-6);}
+  // draw objects
+  for(const o of e.objs){
+    const visible = !e.cull || (o.x>vx&&o.x<vx+vw&&o.y>vy&&o.y<vy+vh);
+    if(!visible){ctx.fillStyle='rgba(160,168,184,0.25)';ctx.beginPath();ctx.arc(o.x,o.y,5,0,7);ctx.fill();continue;}
+    if(e.lod){ctx.fillStyle=o.c;ctx.beginPath();ctx.arc(o.x,o.y,6,0,7);ctx.fill();}
+    else{ // "high detail" = little star (costs more, looks fancier)
+      ctx.fillStyle=o.c;ctx.beginPath();
+      for(let k=0;k<10;k++){const a=k/10*Math.PI*2;const rr=k%2?3:8;const x=o.x+Math.cos(a)*rr,y=o.y+Math.sin(a)*rr;k?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+      ctx.closePath();ctx.fill();
+    }
+  }
+  if(e.gcFlash>0){ctx.fillStyle='rgba(239,68,68,'+(e.gcFlash/24)+')';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#b91c1c';ctx.font='700 16px Poppins';ctx.textAlign='center';ctx.fillText('🧹 garbage cleanup… stutter!',W/2,H/2);}
+  const fps=Math.round(e.smooth);
+  const lbl=fps>=45?'SMOOTH ✓':fps>=30?'okay':'LAGGY ✗';
+  const cls=fps>=45?'good':fps>=30?'warn':'bad';
+  setRead('gameRead','Objects: <span class="v">'+e.objs.length+'</span> · Pictures/sec: <span class="v">'+fps+'</span> · <span class="v '+cls+'">'+lbl+'</span>');
+},{extra:{},onReset:a=>{a.extra.objs=[];a.extra.smooth=60;a.extra.pool=false;a.extra.cull=false;a.extra.lod=false;a.extra.gcTimer=180;a.extra.gcFlash=0;a.extra.running=false;
+  addObjs(a,60);
+  [['gPool','Pooling: OFF'],['gCull','Culling: OFF'],['gLod','Detail: HIGH']].forEach(([id,tx])=>{const b=document.getElementById(id);if(b){b.textContent=tx;b.classList.remove('on');}});
+}});
+function addObjs(a,n){const cols=['#7c3aed','#0891b2','#f59e0b','#10b981','#e11d8f','#ef4444'];const W=a.W,H=a.H;
+  for(let i=0;i<n;i++)a.extra.objs.push({x:20+Math.random()*(W-40),y:20+Math.random()*(H-40),vx:(Math.random()-.5)*4,vy:(Math.random()-.5)*4,c:cols[i%6]});}
+A.game.stress=function(){addObjs(this,40);if(!this.extra.running)this.play();};
+A.game.flag=function(name,btn){this.extra[name]=!this.extra[name];
+  const labels={pool:['Pooling: OFF','Pooling: ON'],cull:['Culling: OFF','Culling: ON'],lod:['Detail: HIGH','Detail: LOW']};
+  btn.textContent=labels[name][this.extra[name]?1:0];btn.classList.toggle('on',this.extra[name]);
+};
+A.game.play=function(){this.extra.running=true;(function p(self){self.redraw();if(self.extra.running)requestAnimationFrame(()=>p(self));})(this);};
+A.game.pause=function(){this.extra.running=false;};
+</script>
+</body>
+</html>

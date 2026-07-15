@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Game Design and Development lecture series by Muhammad Tahir Mehmood, covering Lectures 1–15.">
+  <title>Game Design and Development — Muhammad Tahir Mehmood</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-main">
+      <div class="brand-mark" aria-hidden="true"><span class="brand-dot"></span></div>
+      <div class="brand-copy">
+        <p class="brand-title">Game Design and Development — Lecture Series</p>
+        <p class="brand-sub">BS / ADP Computer Science · Muhammad Tahir Mehmood</p>
+      </div>
+      <div class="header-status" aria-label="Fifteen complete lectures included"><span class="status-dot"></span> 15 complete lectures</div>
+    </div>
+    <div class="tab-shell">
+      <nav class="tab-bar" aria-label="Course navigation">
+        <a class="tab-btn active" href="#home" style="--tab-accent:#29d3e2"><span class="tab-icon">⌂</span>Home</a>
+        <a class="tab-btn" href="#before-midterm" style="--tab-accent:#8b5cf6"><span class="tab-icon">📘</span>Lectures 1–9</a>
+        <a class="tab-btn" href="#after-midterm" style="--tab-accent:#2fce8f"><span class="tab-icon">🎓</span>Lectures 10–15</a>
+        <a class="tab-btn" href="#course-search" style="--tab-accent:#ff9a3d"><span class="tab-icon">⌕</span>Search</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="content" id="main-content">
+    <section class="page home-page active" id="home">
+      <div class="home-wrap">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Interactive course · Lectures 1–15</p>
+            <h1>Game Design <span>&amp; Development</span></h1>
+            <p class="hero-lead">Follow a complete game-production journey—from core game-development foundations and playable Unity worlds to physics, optimization, expressive audio, humanoid characters, and a successful store release.</p>
+            <div class="hero-chips" aria-label="Course highlights">
+              <span class="hero-chip">Unity &amp; C# concepts</span>
+              <span class="hero-chip">Interactive demonstrations</span>
+              <span class="hero-chip">Mini-games &amp; quizzes</span>
+            </div>
+            <a class="hero-action" href="#before-midterm">Explore the lectures <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="portrait-panel">
+            <img src="assets/profile/muhammad-tahir-mehmood.png" alt="Muhammad Tahir Mehmood, course instructor">
+            <div class="instructor-card">
+              <b>Muhammad Tahir Mehmood</b>
+              <span>MPhil Computer Science · Principal, Government Elementary School · Visiting Lecturer of Computer Science, Punjab College Okara &amp; University of Okara</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-intro">
+          <div>
+            <p class="section-kicker">Production pipeline</p>
+            <h2>One connected learning journey</h2>
+          </div>
+          <p>Each lecture develops a different part of the same craft: designing, building, polishing, and releasing games that feel good and run well.</p>
+        </div>
+        <div class="journey" id="journey-grid" aria-label="Course learning path"></div>
+
+        <section class="library-section" id="before-midterm" aria-labelledby="before-heading">
+          <div class="section-intro">
+            <div>
+              <p class="section-kicker">Before midterm · Lectures 1–9</p>
+              <h2 id="before-heading">Foundations and world building</h2>
+            </div>
+            <p>Begin with game-development principles, then build skill in 3D systems, physics, environments, visual effects, assets, and animation.</p>
+          </div>
+          <div class="lecture-grid" id="before-lecture-grid"></div>
+        </section>
+
+        <section class="library-section" id="after-midterm" aria-labelledby="after-heading">
+          <div class="section-intro">
+            <div>
+              <p class="section-kicker">After midterm · Lectures 10–15</p>
+              <h2 id="after-heading">Production and publishing</h2>
+            </div>
+            <p>Continue with the original post-midterm lecture series: prototype a shooter, refine physics and performance, shape mood, develop humanoids, and publish responsibly.</p>
+          </div>
+          <div class="lecture-grid" id="after-lecture-grid"></div>
+        </section>
+
+        <section class="search-panel" id="course-search" aria-labelledby="search-heading">
+          <p class="section-kicker">Course search</p>
+          <h2 id="search-heading">Find a topic in any lecture</h2>
+          <p>Search titles, concepts, practical examples, review questions, and code topics across the complete course.</p>
+          <label class="search-label" for="lecture-search">Search all 15 lectures</label>
+          <div class="search-row">
+            <input id="lecture-search" type="search" placeholder="Try: collision, lighting, animation, optimization…" autocomplete="off">
+            <button id="clear-search" type="button">Clear</button>
+          </div>
+          <div class="search-results" id="search-results" aria-live="polite"></div>
+        </section>
+
+        <aside class="course-note">
+          <div class="note-icon" aria-hidden="true">🎮</div>
+          <div><h3>From first idea to published game</h3><p>The full sequence mirrors a real production pipeline: learn the foundations, create playable worlds, integrate art and animation, build the core experience, optimize it, add atmosphere and characters, and ship responsibly.</p></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><b>Instructor: Muhammad Tahir Mehmood</b> · MPhil Computer Science</div>
+    <div class="footer-role">Principal, Government Elementary School · Visiting Lecturer of Computer Science · Punjab College Okara · University of Okara</div>
+  </footer>
+
+  <button class="scroll-top" id="scroll-top" type="button" aria-label="Back to top">↑</button>
+  <noscript><p class="noscript-note">JavaScript is required to display the lecture library and search.</p></noscript>
+  <script src="lecture-data.js"></script>
+  <script src="portal.js"></script>
+</body>
+</html>

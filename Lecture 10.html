@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FPS Prototype Lecture: Zombie Apartment</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="course.css">
+</head>
+<body class="lecture-page existing-lecture" data-lecture="10">
+  <header class="topbar course-topbar">
+    <a class="brand" href="index.html" aria-label="Game Development course home">
+      <span class="brand-mark"></span>
+      FPS Prototype Lecture
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="courseNav">Menu</button>
+    <nav class="nav course-nav" id="courseNav" aria-label="Lecture and course navigation">
+      <a href="index.html">Home</a>
+      <a href="index.html#before">Before Midterm</a>
+      <a href="index.html#after" aria-current="page">After Midterm</a>
+      <a href="index.html#search">Search</a>
+      <a href="#theory">Theory</a>
+      <a href="#examples">Practical</a>
+      <a href="#mini-lab">Mini Lab</a>
+      <a href="#quiz">Quiz</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="hero" class="hero">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hall hall-left"></div>
+        <div class="hall hall-right"></div>
+        <div class="hall hall-ceiling"></div>
+        <div class="hall hall-floor"></div>
+        <div class="door door-a"></div>
+        <div class="door door-b"></div>
+        <div class="door door-c"></div>
+        <div class="muzzle-flash"></div>
+        <div class="zombie-silhouette"></div>
+        <div class="crosshair"></div>
+      </div>
+      <div class="hero-copy">
+        <span class="lecture-indicator">After Midterm · Lecture 10 of 10</span>
+        <p class="kicker">Game Design and Development</p>
+        <h1>3D First Person Shooter Prototype: Clear a Zombie-Infested Apartment</h1>
+        <p>
+          A complete lecture on planning, designing, prototyping, and tuning a small FPS level, with animated theory,
+          practical code ideas, and a browser mini-lab for combat, enemy AI, and level flow.
+        </p>
+        <div class="hero-actions">
+          <a class="button primary" href="#mini-lab">Start Mini Lab</a>
+          <a class="button ghost" href="#lecture-map">View Lecture Map</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="lecture-map" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Learning path</p>
+        <h2>What this lecture covers</h2>
+      </div>
+      <div class="timeline">
+        <article>
+          <span>01</span>
+          <h3>Prototype Goal</h3>
+          <p>Define the apartment-clearing fantasy, win condition, failure state, and playable scope.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>Core FPS Systems</h3>
+          <p>Player camera, movement, aiming, shooting, hit detection, health, UI, and feedback.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Zombie Encounter Design</h3>
+          <p>Enemy states, perception, navigation, attack range, spawning, difficulty, and pacing.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h3>Apartment Level Flow</h3>
+          <p>Room layout, readable routes, locked spaces, cover, chokepoints, lighting, and sound cues.</p>
+        </article>
+        <article>
+          <span>05</span>
+          <h3>Testing and Iteration</h3>
+          <p>Measure time to clear, ammo pressure, readability, performance, bugs, and player tension.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="theory" class="band split">
+      <div class="section-head sticky-head">
+        <p class="eyebrow">Theory</p>
+        <h2>The FPS prototype as a system</h2>
+        <p>
+          A prototype is not a smaller finished game. It is a focused experiment that proves whether the core loop works.
+          For this assignment, the experiment is: can a player move through an apartment, understand danger, shoot zombies,
+          survive pressure, and know when the apartment is clear?
+        </p>
+      </div>
+      <div class="content-stack">
+        <article class="lesson-block">
+          <h3>1. Core game loop</h3>
+          <p>
+            The loop is the repeated action pattern that defines the game: explore a room, detect threat, aim, shoot,
+            reload or reposition, collect resources, then move deeper into the apartment. Every system should support this
+            rhythm.
+          </p>
+          <div class="loop-diagram" aria-label="Core loop diagram">
+            <span>Explore</span>
+            <span>Detect</span>
+            <span>Aim</span>
+            <span>Shoot</span>
+            <span>Survive</span>
+            <span>Advance</span>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>2. First-person camera and control</h3>
+          <p>
+            In an FPS, the camera is the player body. Mouse or right-stick rotation changes view direction. Keyboard or
+            left-stick input moves the player relative to that direction. A good prototype must feel responsive before it
+            looks expensive.
+          </p>
+          <ul class="plain-list">
+            <li><strong>View yaw:</strong> rotates left and right around the vertical axis.</li>
+            <li><strong>View pitch:</strong> rotates up and down, usually clamped to avoid unnatural neck movement.</li>
+            <li><strong>Movement:</strong> uses forward, backward, strafe left, and strafe right vectors.</li>
+            <li><strong>Collision:</strong> prevents walking through walls, doors, props, and zombies.</li>
+          </ul>
+        </article>
+
+        <article class="lesson-block">
+          <h3>3. Shooting models</h3>
+          <p>
+            Most FPS prototypes start with hitscan shooting: when the player fires, a ray travels instantly from the camera
+            through the crosshair. If it intersects a zombie collider, damage is applied. Projectiles are slower simulated
+            objects and are better for grenades, rockets, or visible slow bullets.
+          </p>
+          <div class="compare-grid">
+            <div>
+              <h4>Hitscan</h4>
+              <p>Instant result, simple to prototype, ideal for pistols and rifles.</p>
+            </div>
+            <div>
+              <h4>Projectile</h4>
+              <p>Has travel time, arc, collision over time, and richer visual feedback.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>4. Zombie AI as a finite state machine</h3>
+          <p>
+            A finite state machine keeps enemy behavior understandable. Each zombie is in exactly one state, and events
+            move it to another state. For an apartment prototype, avoid complex AI until the basic states feel solid.
+          </p>
+          <div class="state-machine">
+            <button data-state="idle" class="state active">Idle</button>
+            <button data-state="patrol" class="state">Patrol</button>
+            <button data-state="chase" class="state">Chase</button>
+            <button data-state="attack" class="state">Attack</button>
+            <button data-state="dead" class="state">Dead</button>
+          </div>
+          <p id="stateDescription" class="callout">
+            Idle: the zombie waits, plays an ambient animation, and listens for the player.
+          </p>
+        </article>
+
+        <article class="lesson-block">
+          <h3>5. Apartment level design</h3>
+          <p>
+            An apartment is useful because it naturally creates rooms, corridors, doors, corners, and close-range tension.
+            Good layout teaches the player where to go without relying on text.
+          </p>
+          <ul class="plain-list">
+            <li><strong>Entrance:</strong> safe orientation space and first weapon check.</li>
+            <li><strong>Hallway:</strong> line-of-sight tension and sound from unseen rooms.</li>
+            <li><strong>Living room:</strong> wider fight area with furniture cover.</li>
+            <li><strong>Kitchen:</strong> tight corners, resource pickup, and short ambush.</li>
+            <li><strong>Bedroom:</strong> final cluster or named target zombie.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="examples" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Practical examples</p>
+        <h2>Prototype mechanics you can implement</h2>
+      </div>
+
+      <div class="example-grid">
+        <article class="tool-panel">
+          <div class="panel-title">
+            <h3>Raycast Aim Demo</h3>
+            <p>Drag the aim line and see which zombie would be hit first.</p>
+          </div>
+          <canvas id="rayCanvas" width="640" height="360" aria-label="Raycast aiming example"></canvas>
+          <div class="readout" id="rayReadout">Aim across the apartment map.</div>
+        </article>
+
+        <article class="tool-panel">
+          <div class="panel-title">
+            <h3>Weapon Tuning</h3>
+            <p>Adjust damage, fire rate, and reload time to see combat pressure.</p>
+          </div>
+          <label>Damage per shot <input id="damageInput" type="range" min="5" max="80" value="25"></label>
+          <label>Shots per second <input id="rateInput" type="range" min="1" max="10" value="4"></label>
+          <label>Reload seconds <input id="reloadInput" type="range" min="1" max="5" value="2"></label>
+          <div class="metrics">
+            <div><span id="dpsValue">100</span><small>DPS</small></div>
+            <div><span id="ttkValue">1.0s</span><small>Time to kill 100 HP</small></div>
+            <div><span id="pressureValue">Medium</span><small>Pressure</small></div>
+          </div>
+        </article>
+
+        <article class="tool-panel wide">
+          <div class="panel-title">
+            <h3>Code Pattern: FPS Shooting</h3>
+            <p>A practical hitscan structure for Unity, Unreal, or a custom engine.</p>
+          </div>
+          <pre><code>function fireWeapon(camera, range, damage) {
+  const ray = createRay(camera.position, camera.forward);
+  const hit = physics.raycast(ray, range);
+
+  if (!hit) return spawnImpactEffect(ray.end);
+
+  if (hit.target.hasComponent("ZombieHealth")) {
+    hit.target.health.takeDamage(damage);
+    spawnBloodImpact(hit.point, hit.normal);
+  } else {
+    spawnWallImpact(hit.point, hit.normal);
+  }
+
+  playSound("pistol-shot");
+  addCameraRecoil(0.8);
+}</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="mini-lab" class="band lab-band">
+      <div class="section-head">
+        <p class="eyebrow">Interactive mini lab</p>
+        <h2>Clear the apartment</h2>
+        <p>
+          This simplified browser lab demonstrates the same logic as a 3D FPS: movement, aiming, line-of-sight, zombie
+          chasing, zombie ranged attacks, ammo, reload, health, pickups, and a clear objective.
+        </p>
+      </div>
+      <div class="controls-card" aria-label="Game controls">
+        <div><span class="keycap">W</span><span class="keycap">S</span><strong>Move forward / backward</strong></div>
+        <div><span class="keycap">A</span><span class="keycap">D</span><strong>Turn left / right</strong></div>
+        <div><span class="keycap">Q</span><span class="keycap">E</span><strong>Strafe left / right</strong></div>
+        <div><span class="keycap">Space</span><span class="keycap">Click</span><strong>Shoot</strong></div>
+        <div><span class="keycap">R</span><strong>Reload</strong></div>
+        <div><span class="keycap">Esc</span><strong>Pause / resume</strong></div>
+      </div>
+      <div class="game-shell">
+        <canvas id="gameCanvas" width="900" height="560" aria-label="Top-down FPS prototype lab"></canvas>
+        <aside class="hud">
+          <div class="hud-row"><span>Health</span><strong id="healthHud">100</strong></div>
+          <div class="hud-row"><span>Ammo</span><strong id="ammoHud">8 / 28</strong></div>
+          <div class="hud-row"><span>Zombies</span><strong id="zombieHud">5</strong></div>
+          <div class="hud-row"><span>Status</span><strong id="statusHud">Clear rooms</strong></div>
+          <p class="hud-tip">Tip: keep moving sideways with Q/E. Green zombies chase, red-marked zombies can spit projectiles from range.</p>
+          <div class="hud-actions">
+            <button id="restartBtn" class="button primary" type="button">Restart</button>
+            <button id="pauseBtn" class="button ghost" type="button">Pause</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band split">
+      <div class="section-head sticky-head">
+        <p class="eyebrow">Production notes</p>
+        <h2>How to build the real prototype</h2>
+      </div>
+      <div class="content-stack">
+        <article class="lesson-block">
+          <h3>Recommended build order</h3>
+          <ol class="number-list">
+            <li>Block out the apartment with simple boxes: walls, floors, doors, furniture, and pickups.</li>
+            <li>Add player movement and camera controls before weapons.</li>
+            <li>Add one pistol with raycast shooting, recoil, muzzle flash, sound, and hit impact.</li>
+            <li>Add one zombie prefab with health, chase behavior, attack range, and death animation.</li>
+            <li>Add room triggers that count remaining zombies and unlock the next area.</li>
+            <li>Add UI for health, ammo, objective, reload prompt, and completion message.</li>
+            <li>Playtest repeatedly and tune enemy speed, ammo count, and room density.</li>
+          </ol>
+        </article>
+
+        <article class="lesson-block">
+          <h3>Feedback checklist</h3>
+          <p>
+            FPS games live or die on feedback. Every important action should be visible, audible, and readable under
+            pressure.
+          </p>
+          <div class="check-grid">
+            <label><input type="checkbox"> Muzzle flash when firing</label>
+            <label><input type="checkbox"> Hit marker or impact effect</label>
+            <label><input type="checkbox"> Zombie pain reaction</label>
+            <label><input type="checkbox"> Reload sound and animation</label>
+            <label><input type="checkbox"> Low health warning</label>
+            <label><input type="checkbox"> Objective completion cue</label>
+          </div>
+        </article>
+
+        <article class="lesson-block">
+          <h3>Common mistakes</h3>
+          <ul class="plain-list">
+            <li><strong>Too much content too early:</strong> one good room is better than five confusing rooms.</li>
+            <li><strong>Weak enemy readability:</strong> players need to know when a zombie sees them and when it attacks.</li>
+            <li><strong>No resource pressure:</strong> unlimited ammo removes tension unless the challenge is purely accuracy.</li>
+            <li><strong>Flat lighting:</strong> lighting should guide attention and signal danger without hiding everything.</li>
+            <li><strong>No testing metrics:</strong> track deaths, clear time, ammo left, and rooms where players get lost.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="quiz" class="band">
+      <div class="section-head">
+        <p class="eyebrow">Review</p>
+        <h2>Quick knowledge check</h2>
+      </div>
+      <div class="quiz" id="quizBox">
+        <article>
+          <h3>Why use hitscan for the first weapon prototype?</h3>
+          <button data-correct="true">It is simple, instant, and easy to tune.</button>
+          <button>It automatically creates zombie AI.</button>
+          <button>It removes the need for collision.</button>
+        </article>
+        <article>
+          <h3>What is the best first goal for the apartment level?</h3>
+          <button>Build all final art assets first.</button>
+          <button data-correct="true">Create a playable blockout with clear movement and combat flow.</button>
+          <button>Add as many rooms as possible.</button>
+        </article>
+        <article>
+          <h3>Which zombie AI state usually follows player detection?</h3>
+          <button>Dead</button>
+          <button data-correct="true">Chase</button>
+          <button>Reload</button>
+        </article>
+      </div>
+      <p class="quiz-result" id="quizResult">Choose answers to check your understanding.</p>
+    </section>
+    <section class="band">
+      <nav class="pager" aria-label="Lecture navigation">
+        <a class="button ghost" href="lecture9.html">← Previous Lecture</a>
+        <a class="back" href="index.html#after">Back to Lectures</a>
+        <span class="button primary next disabled-link" aria-disabled="true">Final Lecture</span>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>FPS Prototype Lecture: theory, practical systems, and interactive examples for a zombie apartment game.</p>
+  </footer>
+
+  <button class="scroll-top" type="button" aria-label="Scroll to top">↑</button>
+  <script src="script.js"></script>
+  <script src="course.js"></script>
+</body>
+</html>
