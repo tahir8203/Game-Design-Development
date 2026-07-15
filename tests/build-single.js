@@ -20,8 +20,26 @@ const courseJs = read("course.js");
 function makeBeforeLecture(number) {
   return read(`lecture${number}.html`)
     .replace('<link rel="stylesheet" href="course.css">', `<style>${courseCss}</style>`)
+    .replace('<link rel="stylesheet" href="course-navigation.css">', "")
     .replace('<script src="lecture-data.js"></script>', `<script>${embeddedLectureData}<\/script>`)
+    .replace('<script src="course-navigation.js"></script>', "")
     .replace('<script src="course.js"></script>', `<script>${courseJs}<\/script>`);
+}
+
+function makeLecture10() {
+  return read("Lecture 10.html")
+    .replace('<link rel="stylesheet" href="styles.css">', `<style>${read("styles.css")}</style>`)
+    .replace('<link rel="stylesheet" href="course.css">', `<style>${courseCss}</style>`)
+    .replace('<link rel="stylesheet" href="course-navigation.css">', "")
+    .replace('<script src="script.js"></script>', `<script>${read("script.js")}<\/script>`)
+    .replace('<script src="course-navigation.js"></script>', "")
+    .replace('<script src="course.js"></script>', `<script>${courseJs}<\/script>`);
+}
+
+function stripCourseNavigation(html) {
+  return html
+    .replace('<link rel="stylesheet" href="course-navigation.css">', "")
+    .replace('<script src="course-navigation.js"></script>', "");
 }
 
 const files = [
@@ -38,8 +56,8 @@ files.forEach((file, index) => {
   const html = index < 9
     ? makeBeforeLecture(index + 1)
     : index === 9
-      ? read("Lecture 10 - Single File.html")
-      : read(file);
+      ? makeLecture10()
+      : stripCourseNavigation(read(file));
   documents[file] = Buffer.from(html, "utf8").toString("base64");
 });
 
@@ -113,6 +131,7 @@ const standaloneJs = `
     });
   }
   window.openCourseLecture = number => openLecture(order[number - 1]);
+  window.showCourseHome = target => showHome(target || "#home");
   document.addEventListener("click", event => {
     const link = event.target.closest("a[href]");
     if (!link) return;
@@ -129,6 +148,23 @@ const standaloneJs = `
   previous.addEventListener("click", () => { if (current > 0) openLecture(order[current - 1]); });
   next.addEventListener("click", () => { if (current < order.length - 1) openLecture(order[current + 1]); });
   document.addEventListener("keydown", event => { if (event.key === "Escape" && !viewer.hidden) showHome("#home"); });
+  frame.addEventListener("load", () => {
+    const lectureDocument = frame.contentDocument;
+    if (!lectureDocument) return;
+    lectureDocument.addEventListener("click", event => {
+      const link = event.target.closest("a[href]");
+      if (!link) return;
+      const raw = link.getAttribute("href");
+      const file = normalize(raw);
+      if (documents[file]) {
+        event.preventDefault();
+        openLecture(file);
+      } else if (file === "index.html" || raw.startsWith("index.html#")) {
+        event.preventDefault();
+        showHome(link.hash || "#home");
+      }
+    });
+  });
 })();`;
 
 let output = read("index.html")

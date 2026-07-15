@@ -92,6 +92,31 @@ for (const identityText of [
 ]) check(portal.includes(identityText), `Homepage identity detail missing: ${identityText}.`);
 check(portal.includes("assets/profile/muhammad-tahir-mehmood.png"), "Homepage portrait is missing.");
 check(portal.includes("before-midterm") && portal.includes("after-midterm"), "Homepage lecture navigation groups are missing.");
+for (const anchor of ["#home", "#before-midterm", "#after-midterm", "#course-search"]) {
+  check(portal.includes(`href="${anchor}"`), `Homepage navigation target missing: ${anchor}.`);
+}
+
+const navigationSource = fs.readFileSync(path.join(root, "course-navigation.js"), "utf8");
+const navigationFiles = [...navigationSource.matchAll(/\[\d+,\s*"[^"]+",\s*"([^"]+\.html)"\]/g)].map(match => match[1]);
+const expectedLectureFiles = htmlFiles.slice(1);
+check(navigationFiles.length === 15, "Shared navigation must define all 15 lectures exactly once.");
+check(navigationFiles.join("|") === expectedLectureFiles.join("|"), "Shared navigation lecture order or filenames are incorrect.");
+check(!navigationSource.includes("#before\"") && !navigationSource.includes("#after\"") && !navigationSource.includes("#search\""), "Legacy homepage anchors remain in shared navigation.");
+
+for (let number = 1; number <= 9; number += 1) {
+  const lecturePage = fs.readFileSync(path.join(root, `lecture${number}.html`), "utf8");
+  check(lecturePage.includes('href="course-navigation.css"'), `Lecture ${number}: shared navigation CSS is missing.`);
+  check(lecturePage.includes('src="course-navigation.js"'), `Lecture ${number}: shared navigation JavaScript is missing.`);
+  check(lecturePage.includes(`Lecture ${number} of 15`), `Lecture ${number}: incorrect course position.`);
+}
+for (let number = 10; number <= 15; number += 1) {
+  const filename = expectedLectureFiles[number - 1];
+  const lecturePage = fs.readFileSync(path.join(root, filename), "utf8");
+  check(lecturePage.includes('href="course-navigation.css"'), `Lecture ${number}: shared navigation CSS is missing.`);
+  check(lecturePage.includes('src="course-navigation.js"'), `Lecture ${number}: shared navigation JavaScript is missing.`);
+}
+check(currentLecture10.includes('href="lecture9.html"') && currentLecture10.includes('href="Lecture 11 Game_Physics.html"'), "Lecture 10 previous/next navigation is incorrect.");
+check(currentLecture10.includes('href="index.html#after-midterm"'), "Lecture 10 back-to-library target is incorrect.");
 
 const searchableSource = fs.readFileSync(path.join(root, "lecture-data.js"), "utf8").toLowerCase();
 const requiredTerms = [

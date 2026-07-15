@@ -115,8 +115,9 @@ footer{margin-top:40px;color:var(--muted);font-size:14px;text-align:center}
   .hero h1{font-size:30px}
 }
 </style>
+<link rel="stylesheet" href="course-navigation.css">
 </head>
-<body>
+<body data-course-lecture="12">
 <div class="layout">
 
   <!-- ===================== SIDEBAR ===================== -->
@@ -1571,5 +1572,6 @@ A.game.flag=function(name,btn){this.extra[name]=!this.extra[name];
 A.game.play=function(){this.extra.running=true;(function p(self){self.redraw();if(self.extra.running)requestAnimationFrame(()=>p(self));})(this);};
 A.game.pause=function(){this.extra.running=false;};
 </script>
+<script src="course-navigation.js"></script>
 </body>
 </html>

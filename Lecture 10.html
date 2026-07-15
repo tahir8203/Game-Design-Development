@@ -6,6 +6,7 @@
   <title>FPS Prototype Lecture: Zombie Apartment</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="course.css">
+  <link rel="stylesheet" href="course-navigation.css">
 </head>
 <body class="lecture-page existing-lecture" data-lecture="10">
   <header class="topbar course-topbar">
@@ -14,11 +15,7 @@
       FPS Prototype Lecture
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="courseNav">Menu</button>
-    <nav class="nav course-nav" id="courseNav" aria-label="Lecture and course navigation">
-      <a href="index.html">Home</a>
-      <a href="index.html#before">Before Midterm</a>
-      <a href="index.html#after" aria-current="page">After Midterm</a>
-      <a href="index.html#search">Search</a>
+    <nav class="nav course-nav" id="courseNav" aria-label="Lecture section navigation">
       <a href="#theory">Theory</a>
       <a href="#examples">Practical</a>
       <a href="#mini-lab">Mini Lab</a>
@@ -41,7 +38,7 @@
         <div class="crosshair"></div>
       </div>
       <div class="hero-copy">
-        <span class="lecture-indicator">After Midterm · Lecture 10 of 10</span>
+        <span class="lecture-indicator">After Midterm · Lecture 10 of 15</span>
         <p class="kicker">Game Design and Development</p>
         <h1>3D First Person Shooter Prototype: Clear a Zombie-Infested Apartment</h1>
         <p>
@@ -353,8 +350,8 @@
     <section class="band">
       <nav class="pager" aria-label="Lecture navigation">
         <a class="button ghost" href="lecture9.html">← Previous Lecture</a>
-        <a class="back" href="index.html#after">Back to Lectures</a>
-        <span class="button primary next disabled-link" aria-disabled="true">Final Lecture</span>
+        <a class="back" href="index.html#after-midterm">Back to Lectures</a>
+        <a class="button primary next" href="Lecture 11 Game_Physics.html">Next Lecture →</a>
       </nav>
     </section>
   </main>
@@ -365,6 +362,7 @@
 
   <button class="scroll-top" type="button" aria-label="Scroll to top">↑</button>
   <script src="script.js"></script>
+  <script src="course-navigation.js"></script>
   <script src="course.js"></script>
 </body>
 </html>

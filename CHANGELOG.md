@@ -2,6 +2,13 @@
 
 ## 15 July 2026
 
+- Replaced inconsistent lecture dropdowns with one compact shared navigator across Lectures 1–15.
+- Added accurate Home, Search, Before Midterm, After Midterm, Previous, and Next links on every lecture page.
+- Added course-level navigation and bottom paging to the original Lectures 11–15 without changing their teaching content.
+- Corrected Lecture 10 from “Lecture 10 of 10” to “Lecture 10 of 15” and connected it to Lecture 11.
+- Corrected all homepage section targets to `before-midterm`, `after-midterm`, and `course-search`.
+- Balanced and centered the homepage tabs on wide screens while retaining horizontal scrolling on small screens.
+- Added automatic menu closing, current-lecture highlighting, Escape support, and mobile overflow containment.
 - Restored the original course portal homepage design, portrait, instructor card, qualifications, affiliations, dark header, hero, learning journey, lecture cards, and footer.
 - Expanded the original navigation into **Before Midterm Lectures (1–9)** and **After Midterm Lectures (10–15)** without changing the existing post-midterm lecture content.
 - Restored the original Lectures 11–15 as independent, unchanged local HTML pages.

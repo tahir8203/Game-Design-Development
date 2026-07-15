@@ -82,9 +82,19 @@
   showResults();
 
   const navigationLinks = [...document.querySelectorAll(".tab-btn")];
-  navigationLinks.forEach(link => link.addEventListener("click", () => {
-    navigationLinks.forEach(item => item.classList.toggle("active", item === link));
-  }));
+  function updateActiveNavigation(hash = location.hash) {
+    const target = hash || "#home";
+    const exact = navigationLinks.find(link => link.getAttribute("href") === target) || navigationLinks[0];
+    navigationLinks.forEach(item => {
+      const active = item === exact;
+      item.classList.toggle("active", active);
+      if (active) item.setAttribute("aria-current", "location");
+      else item.removeAttribute("aria-current");
+    });
+  }
+  navigationLinks.forEach(link => link.addEventListener("click", () => updateActiveNavigation(link.getAttribute("href"))));
+  window.addEventListener("hashchange", () => updateActiveNavigation());
+  updateActiveNavigation();
 
   const scrollTop = document.getElementById("scroll-top");
   window.addEventListener("scroll", () => scrollTop.classList.toggle("visible", window.scrollY > 650), { passive: true });

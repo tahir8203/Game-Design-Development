@@ -15,22 +15,6 @@
   function initNavigation() {
     const toggle = $(".nav-toggle");
     const nav = $(".course-nav");
-    if (nav && !$(".nav-group", nav)) {
-      const beforeLink = $("a[href$='#before']", nav);
-      const afterLink = $("a[href$='#after']", nav);
-      if (beforeLink) {
-        const group = document.createElement("details");
-        group.className = `nav-group${beforeLink.getAttribute("aria-current") ? " current" : ""}`;
-        group.innerHTML = `<summary>Before Midterm</summary><div class="nav-menu">${lectures.length ? lectures.map(lecture => `<a href="lecture${lecture.id}.html">Lecture ${lecture.id}<small>${lecture.title}</small></a>`).join("") : Array.from({ length: 9 }, (_, i) => `<a href="lecture${i + 1}.html">Lecture ${i + 1}</a>`).join("")}</div>`;
-        beforeLink.replaceWith(group);
-      }
-      if (afterLink) {
-        const group = document.createElement("details");
-        group.className = `nav-group${afterLink.getAttribute("aria-current") ? " current" : ""}`;
-        group.innerHTML = `<summary>After Midterm</summary><div class="nav-menu"><a href="Lecture 10.html">Lecture 10<small>3D First Person Shooter Prototype</small></a></div>`;
-        afterLink.replaceWith(group);
-      }
-    }
     if (toggle && nav) {
       toggle.addEventListener("click", () => {
         const open = nav.classList.toggle("open");
@@ -127,17 +111,17 @@
       host.innerHTML = `<section class="band"><h1>Lecture not found</h1><a class="button primary" href="index.html">Back to Lectures</a></section>`;
       return;
     }
-    const previous = id > 1 ? `lecture${id - 1}.html` : "index.html#before";
+    const previous = id > 1 ? `lecture${id - 1}.html` : "index.html#before-midterm";
     const next = id < 9 ? `lecture${id + 1}.html` : "Lecture 10.html";
     const sectionLinks = lecture.sections.map(section => `<a href="#${slug(section.title)}">${section.title}</a>`).join("");
     host.innerHTML = `
       <section class="lecture-hero">
         <div class="lecture-hero-copy">
-          <span class="lecture-indicator">Before Midterm · Lecture ${lecture.id} of 9</span>
+          <span class="lecture-indicator">Before Midterm · Lecture ${lecture.id} of 15</span>
           <p class="kicker">Game Design and Development</p>
           <h1>${lecture.title}</h1>
           <p>${lecture.subtitle}</p>
-          <div class="hero-actions"><a class="button primary" href="#learning-outcomes">Begin Lecture</a><a class="button ghost" href="index.html#before">Back to Lectures</a></div>
+          <div class="hero-actions"><a class="button primary" href="#learning-outcomes">Begin Lecture</a><a class="button ghost" href="index.html#before-midterm">Back to Lectures</a></div>
         </div>
         <figure class="lecture-visual"><img src="${lecture.image}" alt="${lecture.imageAlt}"><figcaption>${lecture.imageAlt}.</figcaption></figure>
       </section>
@@ -150,7 +134,7 @@
             <article class="lecture-section" id="interactive-lab"><p class="eyebrow">Interactive demonstration</p><h2>${lecture.demo.title}</h2><p>${lecture.demo.description}</p><div class="demo-panel" data-demo="${lecture.demo.type}"><h3>Learning lab controls</h3><div class="demo-stage"><canvas width="900" height="360" aria-label="${lecture.demo.title}"></canvas></div><div class="demo-controls"></div><p class="demo-readout" aria-live="polite"></p></div></article>
             ${lecture.codes.map(codeCard).join("")}
             <article class="lecture-section" id="summary"><p class="eyebrow">Lecture summary</p><h2>Key takeaways</h2><ul class="plain-list outcome-list">${lecture.takeaways.map(item => `<li>${item}</li>`).join("")}</ul><h3>Review questions</h3><ol class="number-list review-list">${lecture.review.map(item => `<li>${item}</li>`).join("")}</ol><div class="classroom-note"><h3>Practical activity</h3><p>${lecture.activity}</p></div></article>
-            <nav class="pager" aria-label="Lecture navigation"><a class="button ghost" href="${previous}">← Previous Lecture</a><a class="back" href="index.html#before">Back to Lectures</a><a class="button primary next" href="${next}">Next Lecture →</a></nav>
+            <nav class="pager" aria-label="Lecture navigation"><a class="button ghost" href="${previous}">← Previous Lecture</a><a class="back" href="index.html#before-midterm">Back to Lectures</a><a class="button primary next" href="${next}">Next Lecture →</a></nav>
           </div>
         </div>
       </section>`;

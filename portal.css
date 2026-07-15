@@ -584,3 +584,23 @@
       .search-row { grid-template-columns: 1fr; }
       .search-row button { min-height: 43px; }
     }
+
+    /* Balanced home-page navigation: centered on wide screens and scrollable on small screens. */
+    .tab-bar {
+      width: min(1180px, calc(100% - 36px));
+      min-width: 0;
+      padding: 7px 0;
+      justify-content: center;
+      gap: 8px;
+    }
+    .tab-btn {
+      min-width: 170px;
+      min-height: 44px;
+      padding: 9px 18px 11px;
+      justify-content: center;
+      border-radius: 9px 9px 0 0;
+    }
+    @media (max-width: 760px) {
+      .tab-bar { width: max-content; min-width: 100%; padding: 6px 12px; justify-content: flex-start; }
+      .tab-btn { min-width: 142px; }
+    }
